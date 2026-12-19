@@ -29,7 +29,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CARD_USER: ${{ github.repository_owner }}
           CARD_TZ: Asia/Manila
-          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }} # optional, adds the visitor count
 
       # Force-push to its own branch so main doesn't get an hourly commit
       - name: Push card.svg to the profile-card branch

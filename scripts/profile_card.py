@@ -4,8 +4,6 @@
 Runs hourly in .github/workflows/profile-card.yml. Locally:
     python3 scripts/profile_card.py dist        # needs the gh CLI, logged in
 Settings come from env: CARD_USER, CARD_TZ.
-Optional: TRAFFIC_TOKEN (fine-grained PAT, Administration: read-only on the
-profile repo) adds a 14-day view count. Without it that line is hidden.
 """
 import json
 import os
@@ -47,23 +45,10 @@ W, H, SPLIT = 820, 410, 505
 CW, FS = 8.1, 13.5  # forced char width, font size
 
 
-def gh(*args, token=None):
-    env = {**os.environ, "GH_TOKEN": token} if token else None
-    return json.loads(subprocess.run(["gh", "api", *args], check=True, env=env,
+def gh(*args):
+    return json.loads(subprocess.run(["gh", "api", *args], check=True,
                                      capture_output=True, text=True).stdout)
 
-
-def traffic():
-    """14-day views of the profile repo, or None when there is no token or the call fails."""
-    token = os.environ.get("TRAFFIC_TOKEN")
-    if not token:
-        return None
-    try:
-        v = gh(f"repos/{USER}/{USER}/traffic/views", token=token)
-        return v["count"], v["uniques"]
-    except (subprocess.CalledProcessError, KeyError, ValueError):
-        print("traffic: could not read views, hiding the line", file=sys.stderr)
-        return None
 
 
 def fetch():
@@ -75,7 +60,7 @@ def fetch():
     days = {d["date"]: d["contributionCount"] for w in cal["weeks"] for d in w["contributionDays"]}
     repos = gh(f"users/{USER}/repos?per_page=100&sort=pushed")
     repos = [r for r in repos if not r["fork"] and not r["archived"] and r["name"].lower() != USER.lower()]
-    return u["createdAt"], days, cal["totalContributions"], repos, traffic()
+    return u["createdAt"], days, cal["totalContributions"], repos
 
 
 def streak(days, today):
@@ -185,7 +170,7 @@ def bot(cx, mood, eyes):
     return f'{stand}<g>{head}{motion}</g>{extra}'
 
 
-def build(created, days, total, repos, views, now):
+def build(created, days, total, repos, now):
     today = now.date()
     shift = [s for s in SHIFTS if now.hour >= s[0]]
     _, greeting, mood, status, eyes = shift[-1] if shift else SHIFTS[-1]
@@ -281,8 +266,6 @@ def build(created, days, total, repos, views, now):
     b.append(t(RX, 292, "studying: ", DIM) + t(RX + 10 * CW, 292, STUDYING, DIM))
     b.append(hr(308, RX - 4, W - 30))
     b.append(t(RX, 332, "uptime:   ", DIM) + t(RX + 10 * CW, 332, f"{uptime(created, today)} on github", DIM))
-    if views:
-        b.append(t(RX, 352, "visitors: ", DIM) + t(RX + 10 * CW, 352, f"{views[0]} · last 14d", GREEN))
 
     # footer
     b.append(hr(H - 44, 0.5, W - 0.5))

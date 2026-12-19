@@ -17,7 +17,6 @@ GOALS = [
     ("AWS Certified Cloud Practitioner", "done"),
     ("AWS CloudOps Engineer – Associate", "done"),
     ("HashiCorp Terraform Associate", "doing"),
-    ("Microsoft Azure certification", "next"),
 ]
 # ───────────────────────────────────────────────────────────────────
 
@@ -117,8 +116,7 @@ def goals():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    files = {"goals.svg": goals(),
-             "activity-header.svg": section("Activity", "updated daily")}
+    files = {"goals.svg": goals()}
     for f, content in files.items():
         (OUT / f).write_text(content, encoding="utf-8")
         print(f"wrote Assets/app/{f}")

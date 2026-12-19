@@ -1,13 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="860" height="256" viewBox="0 0 860 256" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-<rect x="0.5" y="0.5" width="859" height="255" rx="10" fill="#0d1117" stroke="#30363d"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="280" viewBox="0 0 860 280" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="859" height="279" rx="10" fill="#0d1117" stroke="#30363d"/>
 
-<text x="24" y="38" fill="#e6edf3" font-size="17" font-weight="700">Goals</text>
-<text x="836" y="38" fill="#8b949e" font-size="13" text-anchor="end">1 of 4 done</text>
-<rect x="24" y="54" width="812" height="8" rx="4" fill="#161b22" stroke="#30363d"/>
-<rect x="24" y="54" width="0" height="8" rx="4" fill="#3fb950"><animate attributeName="width" from="0" to="203.0" begin="0.1s" dur="0.6s" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1" fill="freeze"/></rect>
-<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.15s" dur="0.12s" fill="freeze"/><rect x="24.0" y="96" width="400" height="38" rx="8" fill="#161b22" stroke="#30363d"/><circle cx="46.0" cy="115" r="10" fill="#3fb950" fill-opacity="0.15" stroke="#3fb950"/><path d="M41.0 115 l3.5 3.5 l6.5 -7" fill="none" stroke="#3fb950" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="16" stroke-dashoffset="16"><animate attributeName="stroke-dashoffset" from="16" to="0" begin="0.25s" dur="0.25s" fill="freeze"/></path><text x="66.0" y="120" fill="#e6edf3" font-size="13.5">Get AWS CloudOps certified</text><rect x="370" y="106" width="42" height="18" rx="9" fill="#3fb950" fill-opacity="0.12"/><text x="391" y="119" fill="#3fb950" font-size="11" font-weight="600" text-anchor="middle">done</text></g>
-<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.23s" dur="0.12s" fill="freeze"/><rect x="436.0" y="96" width="400" height="38" rx="8" fill="#161b22" stroke="#30363d"/><circle cx="458.0" cy="115" r="10" fill="none" stroke="#d29922" stroke-width="1.5"/><text x="478.0" y="120" fill="#e6edf3" font-size="13.5">Master Terraform</text><rect x="763" y="106" width="61" height="18" rx="9" fill="#d29922" fill-opacity="0.12"/><text x="794" y="119" fill="#d29922" font-size="11" font-weight="600" text-anchor="middle">pending</text></g>
-<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.31s" dur="0.12s" fill="freeze"/><rect x="24.0" y="144" width="400" height="38" rx="8" fill="#161b22" stroke="#30363d"/><circle cx="46.0" cy="163" r="10" fill="none" stroke="#d29922" stroke-width="1.5"/><text x="66.0" y="168" fill="#e6edf3" font-size="13.5">Master Bash</text><rect x="351" y="154" width="61" height="18" rx="9" fill="#d29922" fill-opacity="0.12"/><text x="382" y="167" fill="#d29922" font-size="11" font-weight="600" text-anchor="middle">pending</text></g>
-<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.39s" dur="0.12s" fill="freeze"/><rect x="436.0" y="144" width="400" height="38" rx="8" fill="#161b22" stroke="#30363d"/><circle cx="458.0" cy="163" r="10" fill="none" stroke="#d29922" stroke-width="1.5"/><text x="478.0" y="168" fill="#e6edf3" font-size="13.5">Master Kubernetes</text><rect x="763" y="154" width="61" height="18" rx="9" fill="#d29922" fill-opacity="0.12"/><text x="794" y="167" fill="#d29922" font-size="11" font-weight="600" text-anchor="middle">pending</text></g>
-<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.55s" dur="0.12s" fill="freeze"/><rect x="24" y="192" width="812" height="38" rx="8" fill="#a371f7" fill-opacity="0.06" stroke="#a371f7" stroke-opacity="0.6" stroke-dasharray="5 4"/><rect x="39" y="209" width="14" height="11" rx="2" fill="#a371f7"/><path d="M41.5 209 v-3.5 a4.5 4.5 0 0 1 9 0 v3.5" fill="none" stroke="#a371f7" stroke-width="2"/><text x="66" y="216" fill="#e6edf3" font-size="13.5">2027 goal:</text><rect x="152" y="205" width="92" height="12" rx="3" fill="#a371f7" fill-opacity="0.35"/><rect x="252" y="205" width="140" height="12" rx="3" fill="#a371f7" fill-opacity="0.35"/><rect x="400" y="205" width="64" height="12" rx="3" fill="#a371f7" fill-opacity="0.35"/><rect x="678" y="202" width="146" height="18" rx="9" fill="#a371f7" fill-opacity="0.15"/><text x="751" y="215" fill="#a371f7" font-size="11" font-weight="600" text-anchor="middle">to be revealed · 2027</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14">
+<text x="28" y="38" fill="#8b949e">$ cat goals.todo</text>
+<text x="832" y="38" fill="#8b949e" text-anchor="end">1/4 done</text>
+<text x="28" y="68" fill="#6e7681">[</text><text x="382.0" y="68" fill="#6e7681">]</text>
+<rect x="40.0" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.10s" fill="freeze"/></rect>
+<rect x="48.5" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.12s" fill="freeze"/></rect>
+<rect x="57.0" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.15s" fill="freeze"/></rect>
+<rect x="65.5" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.17s" fill="freeze"/></rect>
+<rect x="74.0" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.20s" fill="freeze"/></rect>
+<rect x="82.5" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.23s" fill="freeze"/></rect>
+<rect x="91.0" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.25s" fill="freeze"/></rect>
+<rect x="99.5" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.28s" fill="freeze"/></rect>
+<rect x="108.0" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.30s" fill="freeze"/></rect>
+<rect x="116.5" y="57" width="6.5" height="12" fill="#3fb950" opacity="0"><set attributeName="opacity" to="1" begin="0.33s" fill="freeze"/></rect>
+<rect x="125.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="133.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="142.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="150.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="159.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="167.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="176.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="184.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="193.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="201.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="210.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="218.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="227.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="235.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="244.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="252.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="261.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="269.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="278.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="286.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="295.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="303.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="312.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="320.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="329.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="337.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="346.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="354.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="363.0" y="57" width="6.5" height="12" fill="#30363d"/>
+<rect x="371.5" y="57" width="6.5" height="12" fill="#30363d"/>
+<text x="402.0" y="68" fill="#8b949e">25%</text>
+<line x1="28" y1="88" x2="832" y2="88" stroke="#30363d"/>
+<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.15s" dur="0.12s" fill="freeze"/><text x="28" y="112" fill="#3fb950" xml:space="preserve">[x]</text><text x="70.0" y="112" fill="#e6edf3">Get AWS CloudOps certified</text><text x="832" y="112" fill="#3fb950" text-anchor="end">done</text><line x1="28" y1="125" x2="832" y2="125" stroke="#30363d" stroke-dasharray="2 4"/></g>
+<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.23s" dur="0.12s" fill="freeze"/><text x="28" y="146" fill="#6e7681" xml:space="preserve">[ ]</text><text x="70.0" y="146" fill="#e6edf3">Master Terraform</text><text x="832" y="146" fill="#d29922" text-anchor="end">pending</text><line x1="28" y1="159" x2="832" y2="159" stroke="#30363d" stroke-dasharray="2 4"/></g>
+<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.31s" dur="0.12s" fill="freeze"/><text x="28" y="180" fill="#6e7681" xml:space="preserve">[ ]</text><text x="70.0" y="180" fill="#e6edf3">Master Bash</text><text x="832" y="180" fill="#d29922" text-anchor="end">pending</text><line x1="28" y1="193" x2="832" y2="193" stroke="#30363d" stroke-dasharray="2 4"/></g>
+<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.39s" dur="0.12s" fill="freeze"/><text x="28" y="214" fill="#6e7681" xml:space="preserve">[ ]</text><text x="70.0" y="214" fill="#e6edf3">Master Kubernetes</text><text x="832" y="214" fill="#d29922" text-anchor="end">pending</text><line x1="28" y1="227" x2="832" y2="227" stroke="#30363d" stroke-dasharray="2 4"/></g>
+<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="0.47s" dur="0.12s" fill="freeze"/><text x="28" y="248" fill="#a371f7" xml:space="preserve">[?]</text><text x="70.0" y="248" fill="#e6edf3">2027 goal:</text><rect x="162.4" y="236" width="58.8" height="15" fill="#a371f7" fill-opacity="0.35"/><rect x="229.6" y="236" width="92.4" height="15" fill="#a371f7" fill-opacity="0.35"/><rect x="330.4" y="236" width="42.0" height="15" fill="#a371f7" fill-opacity="0.35"/><text x="832" y="248" fill="#a371f7" text-anchor="end">to be revealed</text></g>
+</g>
 </svg>

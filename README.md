@@ -7,5 +7,9 @@
 </p>
 
 <p align="center">
-  <img src="Assets/app/achievements.svg" width="100%" alt="Achievements: AWS Certified CloudOps Engineer – Associate, AWS Certified Cloud Practitioner, AWS re/Start Graduate." />
+  <img src="Assets/app/achievements.svg" width="100%" alt="Achievements: AWS Certified CloudOps Engineer – Associate, AWS Certified Cloud Practitioner." />
+</p>
+
+<p align="center">
+  <img src="Assets/app/badges.svg" width="100%" alt="Recent badges: AWS re/Start Graduate, AWS Skill Builder Cloud Quest: Cloud Practitioner." />
 </p>

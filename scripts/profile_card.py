@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Draw the live profile card (card.svg) from public GitHub data.
+
+Runs hourly in .github/workflows/profile-card.yml. Locally:
+    python3 scripts/profile_card.py dist        # needs the gh CLI, logged in
+Settings come from env: CARD_USER, CARD_TZ.
+"""
+import json
+import os
+import subprocess
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from xml.sax.saxutils import escape
+from zoneinfo import ZoneInfo
+
+USER = os.environ.get("CARD_USER", "CedsCode")
+TZ = ZoneInfo(os.environ.get("CARD_TZ", "Asia/Manila"))
+STUDYING = "Terraform Associate"
+VERSION = "v1.0"
+
+# (start hour, greeting, mood, status, eyes)
+SHIFTS = [
+    (5, "morning standup energy.", "caffeinated", "deploying", "^ ^"),
+    (11, "afternoon deploy window open.", "focused", "shipping", "o o"),
+    (17, "evening shift detected.", "curious", "learning", "• •"),
+    (22, "late night on-call detected.", "sleepy", "on-call", "u u"),
+]
+QUIPS = [  # rotates daily, keep each under 30 characters
+    "terraform plan: no changes.",
+    "it works on my cluster.",
+    "the pipeline is green.",
+    "rollback plan: ready.",
+    "alarms quiet. suspicious.",
+    "reading the AWS docs. again.",
+    "yaml indentation: correct.",
+    "it's always DNS.",
+]
+
+MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+BG, PANEL, BORDER = "#0d1117", "#11161d", "#262c36"
+TEXT, DIM, FAINT = "#e6edf3", "#8b949e", "#6e7681"
+BLUE, GREEN, PURPLE, PINK, YELLOW = "#58a6ff", "#3fb950", "#a371f7", "#db61a2", "#d29922"
+W, H, SPLIT = 820, 410, 505
+CW, FS = 8.1, 13.5  # forced char width, font size
+
+
+def gh(*args):
+    return json.loads(subprocess.run(["gh", "api", *args], check=True,
+                                     capture_output=True, text=True).stdout)
+
+
+def fetch():
+    q = """query($u:String!){user(login:$u){createdAt
+      contributionsCollection{contributionCalendar{totalContributions
+        weeks{contributionDays{date contributionCount}}}}}}"""
+    u = gh("graphql", "-f", f"query={q}", "-F", f"u={USER}")["data"]["user"]
+    cal = u["contributionsCollection"]["contributionCalendar"]
+    days = {d["date"]: d["contributionCount"] for w in cal["weeks"] for d in w["contributionDays"]}
+    repos = gh(f"users/{USER}/repos?per_page=100&sort=pushed")
+    repos = [r for r in repos if not r["fork"] and not r["archived"] and r["name"].lower() != USER.lower()]
+    return u["createdAt"], days, cal["totalContributions"], repos
+
+
+def streak(days, today):
+    d = today if days.get(today.isoformat(), 0) else today - timedelta(days=1)
+    n = 0
+    while days.get(d.isoformat(), 0):
+        n += 1
+        d -= timedelta(days=1)
+    return n
+
+
+def uptime(created, today):
+    c = datetime.fromisoformat(created.replace("Z", "+00:00")).date()
+    months = (today.year - c.year) * 12 + today.month - c.month - (today.day < c.day)
+    return f"{months // 12}y {months % 12}m"
+
+
+def wrap(text, width, max_lines):
+    lines, cur = [], ""
+    for word in text.split():
+        if len(cur) + len(word) + (1 if cur else 0) > width:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = f"{cur} {word}" if cur else word
+    lines.append(cur)
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        lines[-1] = lines[-1][: width - 3].rstrip() + "..."
+    return lines
+
+
+def t(x, y, s, color=TEXT, bold=False, anchor=None, fixed=False, extra=""):
+    attrs = f' font-weight="700"' if bold else ""
+    if anchor:
+        attrs += f' text-anchor="{anchor}"'
+    if fixed:
+        attrs += f' textLength="{len(s) * CW:.1f}" lengthAdjust="spacingAndGlyphs"'
+    return f'<text x="{x}" y="{y}" fill="{color}" xml:space="preserve"{attrs}{extra}>{escape(s)}</text>'
+
+
+def sec(ms):
+    return f"{ms / 1000:.2f}s"
+
+
+def appear(ms, dur=400):
+    return f'<animate attributeName="opacity" from="0" to="1" begin="{sec(ms)}" dur="{sec(dur)}" fill="freeze"/>'
+
+
+def build(created, days, total, repos, now):
+    today = now.date()
+    shift = [s for s in SHIFTS if now.hour >= s[0]]
+    _, greeting, mood, status, eyes = shift[-1] if shift else SHIFTS[-1]
+    n = streak(days, today)
+    streak_line = f"streak: {n} days shipping" if n >= 2 else f"contributions this year: {total}"
+    quip = QUIPS[today.toordinal() % len(QUIPS)]
+
+    working = repos[0] if repos else None
+    pool = [r for r in repos if r["description"] and r is not working] or repos
+    reco = pool[today.toordinal() % len(pool)] if pool else None
+
+    b, defs = [], []
+    L, LI = 30, 46  # left text x, indented x
+    hr = lambda y, x1, x2: f'<line x1="{x1}" y1="{y}" x2="{x2}" y2="{y}" stroke="{BORDER}"/>'
+
+    # frame + title bar
+    b.append(f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="14" fill="{PANEL}" stroke="{BORDER}"/>')
+    b.append(hr(52, 0.5, W - 0.5))
+    b += [f'<circle cx="{28 + i * 22}" cy="26" r="6.5" fill="{c}"/>'
+          for i, c in enumerate(("#ff5f56", "#ffbd2e", "#27c93f"))]
+    b.append(t(W / 2, 31, "profile.sh", DIM, anchor="middle"))
+    b.append(f'<circle cx="{W - 92}" cy="26" r="4.5" fill="{GREEN}">'
+             f'<animate attributeName="opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite"/></circle>')
+    b.append(t(W - 80, 31, "online", DIM))
+    b.append(f'<line x1="{SPLIT}" y1="52" x2="{SPLIT}" y2="{H - 0.5}" stroke="{BORDER}"/>')
+
+    # left 1: greeting
+    b.append(f'<g opacity="0">{appear(150)}{t(L, 82, greeting, DIM)}{t(L, 102, streak_line, BLUE)}</g>')
+    b.append(hr(118, L - 4, SPLIT - 26))
+
+    # left 2: terraform apply, dots then done
+    b.append(f'<g opacity="0">{appear(450)}{t(L, 142, "$ terraform apply", DIM)}</g>')
+    dots = "".join(f'<tspan opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" '
+                   f'begin="{sec(700 + i * 250)}" dur="1.6s" fill="freeze"/>.</tspan>' for i in range(3))
+    b.append(f'<g opacity="0">{appear(600)}<set attributeName="opacity" to="0" begin="2.6s" fill="freeze"/>'
+             f'<text x="{LI}" y="162" fill="{TEXT}" font-weight="700">applying{dots}</text></g>')
+    b.append(f'<g opacity="0">{appear(2600, 250)}{t(LI, 162, "✓ Apply complete! 0 to destroy.", GREEN, True)}</g>')
+    b.append(hr(178, L - 4, SPLIT - 26))
+
+    # left 3: currently working on
+    if working:
+        b.append(f'<g opacity="0">{appear(900)}{t(L, 202, "$ currently working on:", DIM)}'
+                 f'{t(LI, 222, "→ " + working["name"], TEXT, True)}</g>')
+    b.append(hr(238, L - 4, SPLIT - 26))
+
+    # left 4: daily repo reco, description typed
+    if reco:
+        tags = ([reco["language"]] if reco.get("language") else []) + reco.get("topics", [])
+        tags = [x.upper()[:10] for x in tags][:3]
+        g = [t(L, 262, "$ daily repo reco:", DIM), t(LI, 282, "→ " + reco["name"], TEXT, True)]
+        x = SPLIT - 26
+        for i, tag in enumerate(reversed(tags)):
+            c = (BLUE, GREEN, PURPLE)[i % 3]
+            w = len(tag) * 7.6 + 16
+            x -= w
+            g.append(f'<rect x="{x:.0f}" y="249" width="{w:.0f}" height="20" rx="4" fill="{c}" fill-opacity="0.15"/>'
+                     f'<text x="{x + w / 2:.0f}" y="263" fill="{c}" font-size="12" text-anchor="middle">{escape(tag)}</text>')
+            x -= 6
+        b.append(f'<g opacity="0">{appear(1200)}{"".join(g)}</g>')
+        start, y = 1700, 304
+        lines = wrap(reco["description"] or "", 50, 3)
+        for i, line in enumerate(lines):
+            dur = len(line) * 30
+            vals = ";".join(f"{k * CW:.1f}" for k in range(len(line) + 1))
+            defs.append(f'<clipPath id="d{i}"><rect x="{LI}" y="{y - 13}" height="18" width="0">'
+                        f'<animate attributeName="width" values="{vals}" calcMode="discrete" begin="{sec(start)}" '
+                        f'dur="{sec(dur)}" fill="freeze"/></rect></clipPath>')
+            b.append(t(LI, y, line, DIM, fixed=True, extra=f' clip-path="url(#d{i})"'))
+            xs = ";".join(f"{LI + k * CW:.1f}" for k in range(len(line) + 1))
+            last = i == len(lines) - 1
+            tail = (f'<animate attributeName="opacity" values="1;0" calcMode="discrete" dur="1s" '
+                    f'begin="{sec(start + dur)}" repeatCount="indefinite"/>' if last else
+                    f'<set attributeName="visibility" to="hidden" begin="{sec(start + dur)}" fill="freeze"/>')
+            b.append(f'<rect x="{LI}" y="{y - 11}" width="{CW}" height="15" fill="{FAINT}" visibility="hidden">'
+                     f'<set attributeName="visibility" to="visible" begin="{sec(start)}" fill="freeze"/>'
+                     f'<animate attributeName="x" values="{xs}" calcMode="discrete" begin="{sec(start)}" '
+                     f'dur="{sec(dur)}" fill="freeze"/>{tail}</rect>')
+            start += dur + 120
+            y += 18
+
+    # right pane
+    RX, RC = SPLIT + 30, (SPLIT + W) / 2
+    b.append(t(RX, 82, f"{USER.lower()}.exe", DIM))
+    b.append(hr(96, RX - 4, W - 30))
+    # server-bot: antenna with a status light, screen face that blinks every 4s, stand
+    b.append(f'<line x1="{RC}" y1="112" x2="{RC}" y2="122" stroke="{DIM}" stroke-width="2"/>'
+             f'<circle cx="{RC}" cy="109" r="4" fill="{GREEN}">'
+             f'<animate attributeName="opacity" values="1;0.3;1" dur="1.4s" repeatCount="indefinite"/></circle>'
+             f'<rect x="{RC - 40}" y="122" width="80" height="54" rx="10" fill="{BG}" stroke="{TEXT}" stroke-width="2"/>'
+             f'<line x1="{RC - 14}" y1="176" x2="{RC - 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
+             f'<line x1="{RC + 14}" y1="176" x2="{RC + 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
+             f'<line x1="{RC - 28}" y1="188" x2="{RC + 28}" y2="188" stroke="{DIM}" stroke-width="2"/>')
+    b.append(f'<g>{t(RC, 150, eyes, TEXT, True, anchor="middle", extra=" font-size=\"16\"")}'
+             f'<animate attributeName="opacity" values="1;0" keyTimes="0;0.95" calcMode="discrete" '
+             f'dur="4s" repeatCount="indefinite"/></g>')
+    b.append(f'<g opacity="0">{t(RC, 150, "- -", TEXT, True, anchor="middle", extra=" font-size=\"16\"")}'
+             f'<animate attributeName="opacity" values="0;1" keyTimes="0;0.95" calcMode="discrete" '
+             f'dur="4s" repeatCount="indefinite"/></g>')
+    b.append(f'<path d="M{RC - 9} 160 q9 8 18 0" fill="none" stroke="{TEXT}" stroke-width="2" stroke-linecap="round"/>')
+    b.append(t(RC, 210, f"mood: {mood}", DIM, anchor="middle"))
+    b.append(f'<g opacity="0">{appear(800)}{t(RC, 230, quip, TEXT, True, anchor="middle")}</g>')
+    b.append(hr(248, RX - 4, W - 30))
+    b.append(t(RX, 272, "status:   ", BLUE) + t(RX + 10 * CW, 272, status, BLUE))
+    b.append(t(RX, 292, "studying: ", DIM) + t(RX + 10 * CW, 292, STUDYING, DIM))
+    b.append(hr(308, RX - 4, W - 30))
+    b.append(t(RX, 332, "uptime:   ", DIM) + t(RX + 10 * CW, 332, f"{uptime(created, today)} on github", DIM))
+
+    # footer
+    b.append(hr(H - 44, 0.5, W - 0.5))
+    x = L
+    for i, (w, c) in enumerate(((100, GREEN), (70, BLUE), (118, PURPLE), (82, PINK))):
+        b.append(f'<rect x="{x}" y="{H - 25}" width="0" height="5" rx="2.5" fill="{c}">'
+                 f'<animate attributeName="width" from="0" to="{w}" begin="{sec(200 + i * 200)}" dur="0.6s" '
+                 f'fill="freeze"/></rect>')
+        x += w + 10
+    b.append(t(W - 30, H - 17, VERSION, DIM, anchor="end"))
+
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+            f'font-family="{MONO}" font-size="{FS}">\n<defs>{"".join(defs)}</defs>\n'
+            + "\n".join(b) + "\n</svg>\n")
+
+
+if __name__ == "__main__":
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "card.svg").write_text(build(*fetch(), datetime.now(TZ)), encoding="utf-8")
+    print(f"wrote {out / 'card.svg'}")

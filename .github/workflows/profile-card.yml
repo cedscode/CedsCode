@@ -1,0 +1,44 @@
+name: Update profile card
+
+on:
+  schedule:
+    - cron: "7 * * * *" # every hour, at :07
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/profile_card.py"
+      - ".github/workflows/profile-card.yml"
+
+permissions:
+  contents: write
+
+concurrency: profile-card
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Draw card.svg from public GitHub data
+        run: python3 scripts/profile_card.py dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CARD_USER: ${{ github.repository_owner }}
+          CARD_TZ: Asia/Manila
+
+      # Force-push to its own branch so main doesn't get an hourly commit
+      - name: Push card.svg to the profile-card branch
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b profile-card
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add card.svg
+          git commit -q -m "Update profile card"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" profile-card

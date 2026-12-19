@@ -64,68 +64,60 @@ def svg(w, h, body, title=None):
 
 # ── panel 4: goals checklist ────────────────────────────────────────
 def goals():
+    """Terminal-style todo list, matching the profile.sh card."""
     done = sum(1 for _, st in GOALS if st == "done")
     total = len(GOALS)
-    rows = (total + 1) // 2
-    h = 96 + (rows + (1 if TEASER else 0)) * 48 + 16
-    b = [f'<text x="24" y="38" fill="{TEXT}" font-size="17" font-weight="700">Goals</text>']
-    # counter + progress bar
-    b.append(f'<text x="{W - 24}" y="38" fill="{DIM}" font-size="13" text-anchor="end">'
-             f'{done} of {total} done</text>')
-    bar_w = W - 48
-    b.append(f'<rect x="24" y="54" width="{bar_w}" height="8" rx="4" fill="{PANEL}" stroke="{BORDER}"/>')
-    b.append(f'<rect x="24" y="54" width="0" height="8" rx="4" fill="{GREEN}">'
-             f'<animate attributeName="width" from="0" to="{bar_w * done / total:.1f}" begin="0.1s" dur="0.6s" '
-             f'calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1" fill="freeze"/></rect>')
-    col_w = (W - 48) / 2
+    rows = GOALS + ([("", "teaser")] if TEASER else [])
+    row_h, top = 34, 104
+    h = top + len(rows) * row_h + 6
+    cw = 8.4  # monospace char width at 14px
+    mono = f'font-family="{MONO}"'
+    right = W - 28
+    b = [f'<g {mono} font-size="14">',
+         f'<text x="28" y="38" fill="{DIM}">$ cat goals.todo</text>',
+         f'<text x="{right}" y="38" fill="{DIM}" text-anchor="end">{done}/{total} done</text>']
+    # text progress bar that fills block by block
+    cells = 40
+    filled = round(cells * done / total)
+    bx, bw = 40, 6.5  # first block x, block width
+    end = bx + cells * (bw + 2)
+    b.append(f'<text x="28" y="68" fill="{FAINT}">[</text><text x="{end + 2:.1f}" y="68" fill="{FAINT}">]</text>')
+    for i in range(cells):
+        on = i < filled
+        b.append(f'<rect x="{bx + i * (bw + 2):.1f}" y="57" width="{bw}" height="12" fill="{GREEN if on else BORDER}"'
+                 + (f' opacity="0"><set attributeName="opacity" to="1" begin="{s(100 + i * 25)}" fill="freeze"/></rect>'
+                    if on else '/>'))
+    b.append(f'<text x="{end + 22:.1f}" y="68" fill="{DIM}">{round(100 * done / total)}%</text>')
+    b.append(f'<line x1="28" y1="{top - 16}" x2="{right}" y2="{top - 16}" stroke="{BORDER}"/>')
+
     t = 150
-    for i, (goal, st) in enumerate(GOALS):
-        x = 24 + (i % 2) * (col_w + 6)
-        y = 96 + (i // 2) * 48
-        g = [f'<rect x="{x}" y="{y}" width="{col_w - 6:.0f}" height="38" rx="8" fill="{PANEL}" stroke="{BORDER}"/>']
-        cx, cy = x + 22, y + 19
+    for i, (goal, st) in enumerate(rows):
+        y = top + 8 + i * row_h
         if st == "done":
-            g.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="{GREEN}" fill-opacity="0.15" stroke="{GREEN}"/>'
-                     f'<path d="M{cx - 5} {cy} l3.5 3.5 l6.5 -7" fill="none" stroke="{GREEN}" stroke-width="2.2" '
-                     f'stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="16" stroke-dashoffset="16">'
-                     f'<animate attributeName="stroke-dashoffset" from="16" to="0" begin="{s(t + 100)}" '
-                     f'dur="0.25s" fill="freeze"/></path>')
-            tag, tag_c, txt_c = "done", GREEN, TEXT
+            box, box_c, label, label_c, txt = "[x]", GREEN, "done", GREEN, TEXT
         elif st == "doing":
-            g.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{BORDER}" stroke-width="2"/>'
-                     f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{YELLOW}" stroke-width="2.2" '
-                     f'stroke-dasharray="31 32" stroke-linecap="round"/>')
-            tag, tag_c, txt_c = "in progress", YELLOW, TEXT
+            box, box_c, label, label_c, txt = "[~]", YELLOW, "in progress", YELLOW, TEXT
+        elif st == "teaser":
+            box, box_c, label, label_c, txt = "[?]", PURPLE, "to be revealed", PURPLE, TEXT
         else:
-            g.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{YELLOW}" stroke-width="1.5"/>')
-            tag, tag_c, txt_c = "pending", YELLOW, TEXT
-        g.append(f'<text x="{x + 42}" y="{y + 24}" fill="{txt_c}" font-size="13.5">{escape(goal)}</text>')
-        tw = len(tag) * 6.1 + 18
-        g.append(f'<rect x="{x + col_w - 18 - tw:.0f}" y="{y + 10}" width="{tw:.0f}" height="18" rx="9" '
-                 f'fill="{tag_c}" fill-opacity="0.12"/>'
-                 f'<text x="{x + col_w - 18 - tw / 2:.0f}" y="{y + 23}" fill="{tag_c}" font-size="11" '
-                 f'font-weight="600" text-anchor="middle">{tag}</text>')
+            box, box_c, label, label_c, txt = "[ ]", FAINT, "pending", YELLOW, TEXT
+        g = [f'<text x="28" y="{y}" fill="{box_c}" xml:space="preserve">{box}</text>']
+        if st == "teaser":
+            g.append(f'<text x="{28 + 5 * cw:.1f}" y="{y}" fill="{txt}">{TEASER} goal:</text>')
+            x = 28 + (5 + len(TEASER) + 7) * cw
+            for n in (7, 11, 5):
+                g.append(f'<rect x="{x:.1f}" y="{y - 12}" width="{n * cw:.1f}" height="15" fill="{PURPLE}" '
+                         f'fill-opacity="0.35"/>')
+                x += (n + 1) * cw
+        else:
+            g.append(f'<text x="{28 + 5 * cw:.1f}" y="{y}" fill="{txt}">{escape(goal)}</text>')
+        g.append(f'<text x="{right}" y="{y}" fill="{label_c}" text-anchor="end">{label}</text>')
+        if i < len(rows) - 1:
+            g.append(f'<line x1="28" y1="{y + 13}" x2="{right}" y2="{y + 13}" stroke="{BORDER}" '
+                     f'stroke-dasharray="2 4"/>')
         b.append(f'<g opacity="0">{fade_in(t)}{"".join(g)}</g>')
         t += 80
-    if TEASER:
-        x, y, w = 24, 96 + rows * 48, W - 48
-        cx, cy = x + 22, y + 19
-        g = [f'<rect x="{x}" y="{y}" width="{w}" height="38" rx="8" fill="{PURPLE}" fill-opacity="0.06" '
-             f'stroke="{PURPLE}" stroke-opacity="0.6" stroke-dasharray="5 4"/>',
-             # padlock
-             f'<rect x="{cx - 7}" y="{cy - 2}" width="14" height="11" rx="2" fill="{PURPLE}"/>'
-             f'<path d="M{cx - 4.5} {cy - 2} v-3.5 a4.5 4.5 0 0 1 9 0 v3.5" fill="none" stroke="{PURPLE}" '
-             f'stroke-width="2"/>',
-             f'<text x="{x + 42}" y="{y + 24}" fill="{TEXT}" font-size="13.5">{TEASER} goal:</text>']
-        for bx, bw in ((x + 128, 92), (x + 228, 140), (x + 376, 64)):
-            g.append(f'<rect x="{bx}" y="{y + 13}" width="{bw}" height="12" rx="3" fill="{PURPLE}" fill-opacity="0.35"/>')
-        tag = f"to be revealed · {TEASER}"
-        tw = len(tag) * 6.1 + 18
-        g.append(f'<rect x="{x + w - 12 - tw:.0f}" y="{y + 10}" width="{tw:.0f}" height="18" rx="9" '
-                 f'fill="{PURPLE}" fill-opacity="0.15"/>'
-                 f'<text x="{x + w - 12 - tw / 2:.0f}" y="{y + 23}" fill="{PURPLE}" font-size="11" '
-                 f'font-weight="600" text-anchor="middle">{escape(tag)}</text>')
-        b.append(f'<g opacity="0">{fade_in(t + 80)}{"".join(g)}</g>')
+    b.append('</g>')
     return svg(W, h, "\n".join(b))
 
 

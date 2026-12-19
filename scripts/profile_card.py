@@ -4,6 +4,8 @@
 Runs hourly in .github/workflows/profile-card.yml. Locally:
     python3 scripts/profile_card.py dist        # needs the gh CLI, logged in
 Settings come from env: CARD_USER, CARD_TZ.
+Optional: TRAFFIC_TOKEN (fine-grained PAT, Administration: read-only on the
+profile repo) adds a 14-day visitor count. Without it that line is hidden.
 """
 import json
 import os
@@ -45,9 +47,23 @@ W, H, SPLIT = 820, 410, 505
 CW, FS = 8.1, 13.5  # forced char width, font size
 
 
-def gh(*args):
-    return json.loads(subprocess.run(["gh", "api", *args], check=True,
+def gh(*args, token=None):
+    env = {**os.environ, "GH_TOKEN": token} if token else None
+    return json.loads(subprocess.run(["gh", "api", *args], check=True, env=env,
                                      capture_output=True, text=True).stdout)
+
+
+def traffic():
+    """14-day views of the profile repo, or None when there is no token or the call fails."""
+    token = os.environ.get("TRAFFIC_TOKEN")
+    if not token:
+        return None
+    try:
+        v = gh(f"repos/{USER}/{USER}/traffic/views", token=token)
+        return v["count"], v["uniques"]
+    except (subprocess.CalledProcessError, KeyError, ValueError):
+        print("traffic: could not read views, hiding the line", file=sys.stderr)
+        return None
 
 
 def fetch():
@@ -59,7 +75,7 @@ def fetch():
     days = {d["date"]: d["contributionCount"] for w in cal["weeks"] for d in w["contributionDays"]}
     repos = gh(f"users/{USER}/repos?per_page=100&sort=pushed")
     repos = [r for r in repos if not r["fork"] and not r["archived"] and r["name"].lower() != USER.lower()]
-    return u["createdAt"], days, cal["totalContributions"], repos
+    return u["createdAt"], days, cal["totalContributions"], repos, traffic()
 
 
 def streak(days, today):
@@ -109,10 +125,73 @@ def appear(ms, dur=400):
     return f'<animate attributeName="opacity" from="0" to="1" begin="{sec(ms)}" dur="{sec(dur)}" fill="freeze"/>'
 
 
-def build(created, days, total, repos, now):
+def bot(cx, mood, eyes):
+    """Server-bot whose face and motion follow the mood."""
+    cy = 150  # eye line
+    loop = 'repeatCount="indefinite"'
+
+    def eye_text(e, extra=""):
+        return t(cx, cy, e, TEXT, True, anchor="middle", extra=' font-size="16"' + extra)
+
+    def blink(e):
+        return (f'<g>{eye_text(e)}<animate attributeName="opacity" values="1;0" keyTimes="0;0.95" '
+                f'calcMode="discrete" dur="4s" {loop}/></g>'
+                f'<g opacity="0">{eye_text("- -")}<animate attributeName="opacity" values="0;1" '
+                f'keyTimes="0;0.95" calcMode="discrete" dur="4s" {loop}/></g>')
+
+    smile = f'<path d="M{cx - 9} 160 q9 8 18 0" fill="none" stroke="{TEXT}" stroke-width="2" stroke-linecap="round"/>'
+    light_dur = "1.4s"
+    face, extra, motion = blink(eyes) + smile, "", ""
+
+    if mood == "caffeinated":  # big grin, jittery bursts, fast antenna light
+        face = blink("^ ^") + (f'<path d="M{cx - 11} 159 q11 11 22 0 z" fill="{TEXT}" stroke="{TEXT}" '
+                               f'stroke-width="2" stroke-linejoin="round"/>')
+        light_dur = "0.5s"
+        motion = (f'<animateTransform attributeName="transform" type="translate" dur="2.5s" {loop} '
+                  f'values="0 0;1.5 -1;-1.5 1;1.5 1;-1 -1;0 0;0 0" keyTimes="0;0.04;0.08;0.12;0.16;0.2;1"/>')
+    elif mood == "focused":  # eyes scan left and right, flat mouth
+        face = (f'<g>{blink("o o")}<animateTransform attributeName="transform" type="translate" dur="5s" {loop} '
+                f'values="0 0;-6 0;-6 0;6 0;6 0;0 0" keyTimes="0;0.15;0.4;0.55;0.8;1"/></g>'
+                f'<line x1="{cx - 7}" y1="163" x2="{cx + 7}" y2="163" stroke="{TEXT}" stroke-width="2" '
+                f'stroke-linecap="round"/>')
+    elif mood == "curious":  # head tilts, a "?" pops up
+        face = blink("• •") + f'<circle cx="{cx}" cy="163" r="3.5" fill="none" stroke="{TEXT}" stroke-width="2"/>'
+        motion = (f'<animateTransform attributeName="transform" type="rotate" dur="4s" {loop} '
+                  f'values="0 {cx} 176;-8 {cx} 176;-8 {cx} 176;0 {cx} 176;0 {cx} 176" keyTimes="0;0.15;0.5;0.65;1"/>')
+        extra = (f'<text x="{cx + 50}" y="122" fill="{YELLOW}" font-size="18" font-weight="700" opacity="0">?'
+                 f'<animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.15;0.5;0.65;1" dur="4s" {loop}/>'
+                 f'</text>')
+    elif mood == "sleepy":  # eyes shut, slow breathing, floating z's
+        face = (eye_text("- -") + f'<line x1="{cx - 5}" y1="163" x2="{cx + 5}" y2="163" stroke="{TEXT}" '
+                f'stroke-width="2" stroke-linecap="round"/>')
+        light_dur = "3s"
+        motion = (f'<animateTransform attributeName="transform" type="translate" dur="3s" {loop} '
+                  f'values="0 0;0 1.5;0 0"/>')
+        for i, size in enumerate((11, 14, 17)):
+            begin = f"{i * 0.8:.1f}s"
+            extra += (f'<text x="{cx + 44 + i * 8}" y="128" fill="{BLUE}" font-size="{size}" font-weight="700" '
+                      f'opacity="0">z<animate attributeName="opacity" values="0;1;0" dur="2.4s" begin="{begin}" {loop}/>'
+                      f'<animateTransform attributeName="transform" type="translate" values="0 0;4 -16" dur="2.4s" '
+                      f'begin="{begin}" {loop}/></text>')
+
+    head = (f'<line x1="{cx}" y1="112" x2="{cx}" y2="122" stroke="{DIM}" stroke-width="2"/>'
+            f'<circle cx="{cx}" cy="109" r="4" fill="{GREEN}">'
+            f'<animate attributeName="opacity" values="1;0.3;1" dur="{light_dur}" {loop}/></circle>'
+            f'<rect x="{cx - 40}" y="122" width="80" height="54" rx="10" fill="{BG}" stroke="{TEXT}" stroke-width="2"/>'
+            + face)
+    stand = (f'<line x1="{cx - 14}" y1="176" x2="{cx - 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
+             f'<line x1="{cx + 14}" y1="176" x2="{cx + 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
+             f'<line x1="{cx - 28}" y1="188" x2="{cx + 28}" y2="188" stroke="{DIM}" stroke-width="2"/>')
+    return f'{stand}<g>{head}{motion}</g>{extra}'
+
+
+def build(created, days, total, repos, views, now):
     today = now.date()
     shift = [s for s in SHIFTS if now.hour >= s[0]]
     _, greeting, mood, status, eyes = shift[-1] if shift else SHIFTS[-1]
+    forced = [s for s in SHIFTS if s[2] == os.environ.get("CARD_MOOD")]
+    if forced:  # preview a mood locally: CARD_MOOD=curious
+        _, greeting, mood, status, eyes = forced[0]
     n = streak(days, today)
     streak_line = f"streak: {n} days shipping" if n >= 2 else f"contributions this year: {total}"
     quip = QUIPS[today.toordinal() % len(QUIPS)]
@@ -194,21 +273,7 @@ def build(created, days, total, repos, now):
     RX, RC = SPLIT + 30, (SPLIT + W) / 2
     b.append(t(RX, 82, f"{USER.lower()}.exe", DIM))
     b.append(hr(96, RX - 4, W - 30))
-    # server-bot: antenna with a status light, screen face that blinks every 4s, stand
-    b.append(f'<line x1="{RC}" y1="112" x2="{RC}" y2="122" stroke="{DIM}" stroke-width="2"/>'
-             f'<circle cx="{RC}" cy="109" r="4" fill="{GREEN}">'
-             f'<animate attributeName="opacity" values="1;0.3;1" dur="1.4s" repeatCount="indefinite"/></circle>'
-             f'<rect x="{RC - 40}" y="122" width="80" height="54" rx="10" fill="{BG}" stroke="{TEXT}" stroke-width="2"/>'
-             f'<line x1="{RC - 14}" y1="176" x2="{RC - 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
-             f'<line x1="{RC + 14}" y1="176" x2="{RC + 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
-             f'<line x1="{RC - 28}" y1="188" x2="{RC + 28}" y2="188" stroke="{DIM}" stroke-width="2"/>')
-    b.append(f'<g>{t(RC, 150, eyes, TEXT, True, anchor="middle", extra=" font-size=\"16\"")}'
-             f'<animate attributeName="opacity" values="1;0" keyTimes="0;0.95" calcMode="discrete" '
-             f'dur="4s" repeatCount="indefinite"/></g>')
-    b.append(f'<g opacity="0">{t(RC, 150, "- -", TEXT, True, anchor="middle", extra=" font-size=\"16\"")}'
-             f'<animate attributeName="opacity" values="0;1" keyTimes="0;0.95" calcMode="discrete" '
-             f'dur="4s" repeatCount="indefinite"/></g>')
-    b.append(f'<path d="M{RC - 9} 160 q9 8 18 0" fill="none" stroke="{TEXT}" stroke-width="2" stroke-linecap="round"/>')
+    b.append(bot(RC, mood, eyes))
     b.append(t(RC, 210, f"mood: {mood}", DIM, anchor="middle"))
     b.append(f'<g opacity="0">{appear(800)}{t(RC, 230, quip, TEXT, True, anchor="middle")}</g>')
     b.append(hr(248, RX - 4, W - 30))
@@ -216,6 +281,8 @@ def build(created, days, total, repos, now):
     b.append(t(RX, 292, "studying: ", DIM) + t(RX + 10 * CW, 292, STUDYING, DIM))
     b.append(hr(308, RX - 4, W - 30))
     b.append(t(RX, 332, "uptime:   ", DIM) + t(RX + 10 * CW, 332, f"{uptime(created, today)} on github", DIM))
+    if views:
+        b.append(t(RX, 352, "visitors: ", DIM) + t(RX + 10 * CW, 352, f"{views[1]} unique · 14d", GREEN))
 
     # footer
     b.append(hr(H - 44, 0.5, W - 0.5))

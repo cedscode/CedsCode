@@ -249,14 +249,11 @@ def build(created, days, total, repos, views, now):
         tags = ([reco["language"]] if reco.get("language") else []) + reco.get("topics", [])
         tags = [x.upper()[:10] for x in tags][:3]
         g = [t(L, 262, "$ daily repo reco:", DIM), t(LI, 282, "→ " + reco["name"], TEXT, True)]
-        x = SPLIT - 26
-        for i, tag in enumerate(reversed(tags)):
-            c = (BLUE, GREEN, PURPLE)[i % 3]
-            w = len(tag) * 7.6 + 16
-            x -= w
-            g.append(f'<rect x="{x:.0f}" y="249" width="{w:.0f}" height="20" rx="4" fill="{c}" fill-opacity="0.15"/>'
-                     f'<text x="{x + w / 2:.0f}" y="263" fill="{c}" font-size="12" text-anchor="middle">{escape(tag)}</text>')
-            x -= 6
+        if tags:  # plain text tags, no pill
+            spans = "".join((f'<tspan fill="{FAINT}"> · </tspan>' if i else "")
+                            + f'<tspan fill="{(BLUE, GREEN, PURPLE)[i % 3]}">{escape(tag.lower())}</tspan>'
+                            for i, tag in enumerate(tags))
+            g.append(f'<text x="{SPLIT - 26}" y="262" text-anchor="end" xml:space="preserve">{spans}</text>')
         b.append(f'<g opacity="0">{appear(1200)}{"".join(g)}</g>')
         start, y = 1700, 304
         lines = wrap(reco["description"] or "", 50, 3)

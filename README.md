@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/CedsCode?tab=repositories"><img src="https://raw.githubusercontent.com/CedsCode/CedsCode/profile-card/card.svg" width="100%" alt="profile.sh: cedscode, DevOps, SRE and Platform Engineering. Shows a greeting for the time of day, contribution streak, the repo I'm working on, a daily repo recommendation, and a little server-bot with today's mood. Updated hourly." /></a>
+  <a href="https://github.com/CedsCode?tab=repositories"><img src="https://raw.githubusercontent.com/CedsCode/CedsCode/profile-card/card.svg?v=2" width="100%" alt="profile.sh: cedscode, DevOps, SRE and Platform Engineering. Shows a greeting for the time of day, contribution streak, the repo I'm working on, a daily repo recommendation, and a little server-bot with today's mood. Updated hourly." /></a>
 </p>
 
 <p align="center">

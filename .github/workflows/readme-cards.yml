@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".github/workflows/reademe-cards.yml" # runs whenever this file changes
+      - ".github/workflows/readme-cards.yml" # runs whenever this file changes
 
 jobs:
   build:

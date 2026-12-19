@@ -4,19 +4,28 @@
 Every SVG replays its animation each time the profile page loads.
 Edit the CONTENT section, then run:  python3 scripts/build_svgs.py
 """
+import base64
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-OUT = Path(__file__).resolve().parent.parent / "Assets" / "app"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "Assets" / "app"
 
 # ───────────────────────────── CONTENT ─────────────────────────────
-# (goal, state) where state is "done", "doing" or "next"
+# Goals start with an action verb. state: "done", "doing" or "pending"
 GOALS = [
-    ("AWS re/Start graduate", "done"),
-    ("Linux Foundation: Intro to Linux", "done"),
-    ("AWS Certified Cloud Practitioner", "done"),
-    ("AWS CloudOps Engineer – Associate", "done"),
-    ("HashiCorp Terraform Associate", "doing"),
+    ("Get AWS CloudOps certified", "done"),
+    ("Master Terraform", "pending"),
+    ("Master Bash", "pending"),
+    ("Master Kubernetes", "pending"),
+]
+TEASER = "2027"  # next year's goal, shown redacted as "to be revealed"
+
+# (badge image in Assets/, small caps line, title)
+ACHIEVEMENTS = [
+    ("AWS_Cloudops.png", "AWS Certified", "CloudOps Engineer – Associate"),
+    ("Cloud_Practitioner.png", "AWS Certified", "Cloud Practitioner"),
+    ("AWS_Graduate.png", "AWS re/Start", "Graduate"),
 ]
 # ───────────────────────────────────────────────────────────────────
 
@@ -55,20 +64,12 @@ def svg(w, h, body, title=None):
             f'{chrome}\n{body}\n</svg>\n')
 
 
-# ── panel 2: section header ─────────────────────────────────────────
-def section(title, sub):
-    body = (f'<g opacity="0">{fade_in(100, 4, 350)}'
-            f'<text x="24" y="32" fill="{TEXT}" font-size="17" font-weight="700">{escape(title)}</text>'
-            f'<text x="{W - 24}" y="32" fill="{FAINT}" font-size="13" text-anchor="end">{escape(sub)}</text></g>')
-    return svg(W, 52, body)
-
-
 # ── panel 4: goals checklist ────────────────────────────────────────
 def goals():
     done = sum(1 for _, st in GOALS if st == "done")
     total = len(GOALS)
     rows = (total + 1) // 2
-    h = 96 + rows * 48 + 16
+    h = 96 + (rows + (1 if TEASER else 0)) * 48 + 16
     b = [f'<text x="24" y="38" fill="{TEXT}" font-size="17" font-weight="700">Goals</text>']
     # counter + progress bar
     b.append(f'<text x="{W - 24}" y="38" fill="{DIM}" font-size="13" text-anchor="end">'
@@ -100,9 +101,10 @@ def goals():
                      f'to="360 {cx} {cy}" dur="1.2s" repeatCount="indefinite"/></circle>')
             tag, tag_c, txt_c = "in progress", YELLOW, TEXT
         else:
-            g.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{FAINT}" stroke-width="1.5" '
-                     f'stroke-dasharray="3 3"/>')
-            tag, tag_c, txt_c = "up next", FAINT, DIM
+            g.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{YELLOW}" stroke-width="1.5" '
+                     f'stroke-dasharray="3 3"><animateTransform attributeName="transform" type="rotate" '
+                     f'from="0 {cx} {cy}" to="360 {cx} {cy}" dur="8s" repeatCount="indefinite"/></circle>')
+            tag, tag_c, txt_c = "pending", YELLOW, TEXT
         g.append(f'<text x="{x + 42}" y="{y + 24}" fill="{txt_c}" font-size="13.5">{escape(goal)}</text>')
         tw = len(tag) * 6.6 + 16
         g.append(f'<rect x="{x + col_w - 18 - tw:.0f}" y="{y + 10}" width="{tw:.0f}" height="18" rx="9" '
@@ -111,12 +113,71 @@ def goals():
                  f'font-weight="600" text-anchor="middle">{tag}</text>')
         b.append(f'<g opacity="0">{fade_in(t, 8, 350)}{"".join(g)}</g>')
         t += 220
+    if TEASER:
+        x, y, w = 24, 96 + rows * 48, W - 48
+        cx, cy = x + 22, y + 19
+        g = [f'<rect x="{x}" y="{y}" width="{w}" height="38" rx="8" fill="{PURPLE}" fill-opacity="0.06" '
+             f'stroke="{PURPLE}" stroke-opacity="0.6" stroke-dasharray="5 4"/>',
+             # padlock
+             f'<rect x="{cx - 7}" y="{cy - 2}" width="14" height="11" rx="2" fill="{PURPLE}"/>'
+             f'<path d="M{cx - 4.5} {cy - 2} v-3.5 a4.5 4.5 0 0 1 9 0 v3.5" fill="none" stroke="{PURPLE}" '
+             f'stroke-width="2"/>',
+             f'<text x="{x + 42}" y="{y + 24}" fill="{TEXT}" font-size="13.5">{TEASER} goal:</text>',
+             f'<defs><linearGradient id="shimmer" x1="0" x2="1">'
+             f'<stop offset="0" stop-color="{BORDER}"/><stop offset="0.5" stop-color="{PURPLE}" stop-opacity="0.7"/>'
+             f'<stop offset="1" stop-color="{BORDER}"/>'
+             f'<animateTransform attributeName="gradientTransform" type="translate" from="-1 0" to="1 0" '
+             f'dur="2.2s" repeatCount="indefinite"/></linearGradient></defs>']
+        for bx, bw in ((x + 128, 92), (x + 228, 140), (x + 376, 64)):
+            g.append(f'<rect x="{bx}" y="{y + 13}" width="{bw}" height="12" rx="3" fill="url(#shimmer)"/>')
+        tag = f"to be revealed · {TEASER}"
+        tw = len(tag) * 6.6 + 16
+        g.append(f'<rect x="{x + w - 12 - tw:.0f}" y="{y + 10}" width="{tw:.0f}" height="18" rx="9" '
+                 f'fill="{PURPLE}" fill-opacity="0.15"/>'
+                 f'<text x="{x + w - 12 - tw / 2:.0f}" y="{y + 23}" fill="{PURPLE}" font-size="11" '
+                 f'font-weight="600" text-anchor="middle">{escape(tag)}</text>')
+        b.append(f'<g opacity="0">{fade_in(t + 200, 8, 450)}{"".join(g)}</g>')
+    return svg(W, h, "\n".join(b))
+
+
+# ── panel: achievements (badge images embedded, with a shine sweep) ─
+def achievements():
+    n = len(ACHIEVEMENTS)
+    col = (W - 48) / n
+    size, top = 104, 62
+    h = top + size + 78
+    b = [f'<text x="24" y="38" fill="{TEXT}" font-size="17" font-weight="700">Achievements</text>',
+         f'<text x="{W - 24}" y="38" fill="{DIM}" font-size="13" text-anchor="end">{n} earned</text>',
+         f'<defs><linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">'
+         f'<stop offset="0.35" stop-color="#fff" stop-opacity="0"/>'
+         f'<stop offset="0.5" stop-color="#fff" stop-opacity="0.55"/>'
+         f'<stop offset="0.65" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>']
+    for i, (img, kicker, title) in enumerate(ACHIEVEMENTS):
+        data = base64.b64encode((ROOT / "Assets" / img).read_bytes()).decode()
+        x = 24 + i * col
+        cx = x + col / 2
+        ix = cx - size / 2
+        t = 300 + i * 250
+        g = [f'<rect x="{x + 4:.1f}" y="54" width="{col - 8:.1f}" height="{h - 70}" rx="10" fill="{PANEL}" '
+             f'stroke="{BORDER}"/>',
+             f'<defs><image id="img{i}" href="data:image/png;base64,{data}" '
+             f'x="{ix:.1f}" y="{top}" width="{size}" height="{size}"/>'
+             f'<mask id="m{i}" style="mask-type:alpha"><use href="#img{i}"/></mask></defs>',
+             f'<use href="#img{i}"/>',
+             f'<g mask="url(#m{i})"><rect x="{ix - size:.1f}" y="{top}" width="{size}" height="{size}" fill="url(#shine)">'
+             f'<animate attributeName="x" values="{ix - size:.1f};{ix + size:.1f};{ix + size:.1f}" '
+             f'keyTimes="0;0.25;1" dur="5s" begin="{s(t + 600)}" repeatCount="indefinite"/></rect></g>',
+             f'<text x="{cx:.1f}" y="{top + size + 26}" fill="{FAINT}" font-size="11" font-weight="700" '
+             f'letter-spacing="1.2" text-anchor="middle">{escape(kicker.upper())}</text>',
+             f'<text x="{cx:.1f}" y="{top + size + 46}" fill="{TEXT}" font-size="14.5" font-weight="700" '
+             f'text-anchor="middle">{escape(title)}</text>']
+        b.append(f'<g opacity="0">{fade_in(t, 10, 450)}{"".join(g)}</g>')
     return svg(W, h, "\n".join(b))
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    files = {"goals.svg": goals()}
+    files = {"goals.svg": goals(), "achievements.svg": achievements()}
     for f, content in files.items():
         (OUT / f).write_text(content, encoding="utf-8")
         print(f"wrote Assets/app/{f}")

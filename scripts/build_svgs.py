@@ -25,7 +25,10 @@ TEASER = "2027"  # next year's goal, shown redacted as "to be revealed"
 ACHIEVEMENTS = [
     ("AWS_Cloudops.png", "AWS Certified", "CloudOps Engineer – Associate"),
     ("Cloud_Practitioner.png", "AWS Certified", "Cloud Practitioner"),
+]
+BADGES = [  # recent badges
     ("AWS_Graduate.png", "AWS re/Start", "Graduate"),
+    ("CloudQuestBadge.png", "AWS Skill Builder", "Cloud Quest: Cloud Practitioner"),
 ]
 # ───────────────────────────────────────────────────────────────────
 
@@ -122,14 +125,14 @@ def goals():
 
 
 # ── panel: achievements (badge images embedded) ─
-def achievements():
-    n = len(ACHIEVEMENTS)
+def badge_panel(heading, sub, items, size=104):
+    n = len(items)
     col = (W - 48) / n
-    size, top = 104, 62
+    top = 62
     h = top + size + 78
-    b = [f'<text x="24" y="38" fill="{TEXT}" font-size="17" font-weight="700">Achievements</text>',
-         f'<text x="{W - 24}" y="38" fill="{DIM}" font-size="13" text-anchor="end">{n} earned</text>']
-    for i, (img, kicker, title) in enumerate(ACHIEVEMENTS):
+    b = [f'<text x="24" y="38" fill="{TEXT}" font-size="17" font-weight="700">{escape(heading)}</text>',
+         f'<text x="{W - 24}" y="38" fill="{DIM}" font-size="13" text-anchor="end">{escape(sub)}</text>']
+    for i, (img, kicker, title) in enumerate(items):
         data = base64.b64encode((ROOT / "Assets" / img).read_bytes()).decode()
         x = 24 + i * col
         cx = x + col / 2
@@ -148,7 +151,9 @@ def achievements():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    files = {"goals.svg": goals(), "achievements.svg": achievements()}
+    files = {"goals.svg": goals(),
+             "achievements.svg": badge_panel("Achievements", f"{len(ACHIEVEMENTS)} certifications", ACHIEVEMENTS),
+             "badges.svg": badge_panel("Recent badges", f"{len(BADGES)} recent", BADGES, size=92)}
     for f, content in files.items():
         (OUT / f).write_text(content, encoding="utf-8")
         print(f"wrote Assets/app/{f}")

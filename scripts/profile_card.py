@@ -5,7 +5,7 @@ Runs hourly in .github/workflows/profile-card.yml. Locally:
     python3 scripts/profile_card.py dist        # needs the gh CLI, logged in
 Settings come from env: CARD_USER, CARD_TZ.
 Optional: TRAFFIC_TOKEN (fine-grained PAT, Administration: read-only on the
-profile repo) adds a 14-day visitor count. Without it that line is hidden.
+profile repo) adds a 14-day view count. Without it that line is hidden.
 """
 import json
 import os
@@ -282,7 +282,7 @@ def build(created, days, total, repos, views, now):
     b.append(hr(308, RX - 4, W - 30))
     b.append(t(RX, 332, "uptime:   ", DIM) + t(RX + 10 * CW, 332, f"{uptime(created, today)} on github", DIM))
     if views:
-        b.append(t(RX, 352, "visitors: ", DIM) + t(RX + 10 * CW, 352, f"{views[1]} unique · 14d", GREEN))
+        b.append(t(RX, 352, "visitors: ", DIM) + t(RX + 10 * CW, 352, f"{views[0]} · last 14d", GREEN))
 
     # footer
     b.append(hr(H - 44, 0.5, W - 0.5))

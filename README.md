@@ -8,20 +8,5 @@
 </p>
 
 <p align="center">
-  <img src="Assets/app/goals.svg" width="100%" alt="Goals, 4 of 6 done. Done: AWS re/Start graduate, Linux Foundation Intro to Linux, AWS Certified Cloud Practitioner, AWS CloudOps Engineer – Associate. In progress: HashiCorp Terraform Associate. Up next: Microsoft Azure certification." />
-</p>
-
-<p align="center">
-  <img src="Assets/app/activity-header.svg" width="100%" alt="Activity" />
-</p>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CedsCode/CedsCode/output/galaga-contribution-graph-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/CedsCode/CedsCode/output/galaga-contribution-graph.svg" />
-  <img alt="Galaga-style animation of my GitHub contribution graph" src="https://raw.githubusercontent.com/CedsCode/CedsCode/output/galaga-contribution-graph.svg" />
-</picture>
-
-<p align="center">
-  <img src="./profile/stats.svg" alt="GitHub stats" width="55%"/>&nbsp;
-  <img src="./profile/top-langs.svg" alt="Top languages" width="42%"/>
+  <img src="Assets/app/goals.svg" width="100%" alt="Goals, 4 of 5 done. Done: AWS re/Start graduate, Linux Foundation Intro to Linux, AWS Certified Cloud Practitioner, AWS CloudOps Engineer – Associate. In progress: HashiCorp Terraform Associate." />
 </p>

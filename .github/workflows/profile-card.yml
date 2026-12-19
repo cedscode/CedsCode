@@ -23,15 +23,25 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Carry over the saved daily view counts (GitHub only keeps 14 days)
+      - name: Load saved view history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh api "repos/${{ github.repository }}/contents/views.json?ref=profile-card" \
+            -H "Accept: application/vnd.github.raw" > dist/views.json || rm -f dist/views.json
+
       - name: Draw card.svg from public GitHub data
         run: python3 scripts/profile_card.py dist
         env:
           GH_TOKEN: ${{ github.token }}
           CARD_USER: ${{ github.repository_owner }}
           CARD_TZ: Asia/Manila
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }} # optional, adds the 30-day view count
 
       # Force-push to its own branch so main doesn't get an hourly commit
-      - name: Push card.svg to the profile-card branch
+      - name: Push card.svg and views.json to the profile-card branch
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,6 +49,6 @@ jobs:
           git init -q -b profile-card
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add card.svg
+          git add card.svg views.json
           git commit -q -m "Update profile card"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" profile-card

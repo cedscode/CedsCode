@@ -2,10 +2,6 @@
   <a href="https://github.com/CedsCode?tab=repositories"><img src="https://raw.githubusercontent.com/CedsCode/CedsCode/profile-card/card.svg" width="100%" alt="profile.sh: cedscode, DevOps, SRE and Platform Engineering. Shows a greeting for the time of day, contribution streak, the repo I'm working on, a daily repo recommendation, and a little server-bot with today's mood. Updated hourly." /></a>
 </p>
 
-<p align="right">
-  <img src="https://komarev.com/ghpvc/?username=CedsCode&label=profile%20visits&color=3fb950&style=flat-square&abbreviated=false" alt="Profile visits" />
-</p>
-
 <p align="center">
   <img src="Assets/app/goals.svg" width="100%" alt="Goals, 1 of 4 done. Done: Get AWS CloudOps certified. Pending: Master Terraform, Master Bash, Master Kubernetes. 2027 goal: to be revealed." />
 </p>

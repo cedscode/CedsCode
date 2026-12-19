@@ -4,12 +4,16 @@
 Runs hourly in .github/workflows/profile-card.yml. Locally:
     python3 scripts/profile_card.py dist        # needs the gh CLI, logged in
 Settings come from env: CARD_USER, CARD_TZ.
+Optional: TRAFFIC_TOKEN (fine-grained PAT, Administration: read-only on the
+profile repo) adds a 30-day view count. GitHub keeps only 14 days of traffic,
+so each run merges the daily counts into <out>/views.json, which the workflow
+carries over on the profile-card branch.
 """
 import json
 import os
 import subprocess
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
@@ -45,10 +49,31 @@ W, H, SPLIT = 820, 410, 505
 CW, FS = 8.1, 13.5  # forced char width, font size
 
 
-def gh(*args):
-    return json.loads(subprocess.run(["gh", "api", *args], check=True,
+def gh(*args, token=None):
+    env = {**os.environ, "GH_TOKEN": token} if token else None
+    return json.loads(subprocess.run(["gh", "api", *args], check=True, env=env,
                                      capture_output=True, text=True).stdout)
 
+
+
+def views_30d(history_file):
+    """Merge GitHub's 14-day daily views into a saved history; return the 30-day total or None."""
+    history = json.loads(history_file.read_text()) if history_file.exists() else {}
+    token = os.environ.get("TRAFFIC_TOKEN")
+    if token:
+        try:
+            for d in gh(f"repos/{USER}/{USER}/traffic/views?per=day", token=token)["views"]:
+                day = d["timestamp"][:10]
+                history[day] = max(history.get(day, 0), d["count"])
+        except (subprocess.CalledProcessError, KeyError, ValueError):
+            print("traffic: could not read views, keeping saved history", file=sys.stderr)
+    cutoff = (datetime.now(timezone.utc).date() - timedelta(days=60)).isoformat()
+    history = {k: v for k, v in sorted(history.items()) if k >= cutoff}
+    history_file.write_text(json.dumps(history, indent=1))
+    if not history:
+        return None
+    start = (datetime.now(timezone.utc).date() - timedelta(days=29)).isoformat()
+    return sum(v for k, v in history.items() if k >= start)
 
 
 def fetch():
@@ -170,7 +195,7 @@ def bot(cx, mood, eyes):
     return f'{stand}<g>{head}{motion}</g>{extra}'
 
 
-def build(created, days, total, repos, now):
+def build(created, days, total, repos, views, now):
     today = now.date()
     shift = [s for s in SHIFTS if now.hour >= s[0]]
     _, greeting, mood, status, eyes = shift[-1] if shift else SHIFTS[-1]
@@ -266,6 +291,8 @@ def build(created, days, total, repos, now):
     b.append(t(RX, 292, "studying: ", DIM) + t(RX + 10 * CW, 292, STUDYING, DIM))
     b.append(hr(308, RX - 4, W - 30))
     b.append(t(RX, 332, "uptime:   ", DIM) + t(RX + 10 * CW, 332, f"{uptime(created, today)} on github", DIM))
+    if views is not None:
+        b.append(t(RX, 352, "visitors: ", DIM) + t(RX + 10 * CW, 352, f"{views} · last 30d", GREEN))
 
     # footer
     b.append(hr(H - 44, 0.5, W - 0.5))
@@ -285,5 +312,6 @@ def build(created, days, total, repos, now):
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "card.svg").write_text(build(*fetch(), datetime.now(TZ)), encoding="utf-8")
+    views = views_30d(out / "views.json")
+    (out / "card.svg").write_text(build(*fetch(), views, datetime.now(TZ)), encoding="utf-8")
     print(f"wrote {out / 'card.svg'}")

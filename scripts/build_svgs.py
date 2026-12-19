@@ -97,8 +97,7 @@ def goals():
                      f'stroke-dasharray="31 32" stroke-linecap="round"/>')
             tag, tag_c, txt_c = "in progress", YELLOW, TEXT
         else:
-            g.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{YELLOW}" stroke-width="1.5" '
-                     f'stroke-dasharray="3 3"/>')
+            g.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="none" stroke="{YELLOW}" stroke-width="1.5"/>')
             tag, tag_c, txt_c = "pending", YELLOW, TEXT
         g.append(f'<text x="{x + 42}" y="{y + 24}" fill="{txt_c}" font-size="13.5">{escape(goal)}</text>')
         tw = len(tag) * 6.1 + 18
@@ -117,12 +116,9 @@ def goals():
              f'<rect x="{cx - 7}" y="{cy - 2}" width="14" height="11" rx="2" fill="{PURPLE}"/>'
              f'<path d="M{cx - 4.5} {cy - 2} v-3.5 a4.5 4.5 0 0 1 9 0 v3.5" fill="none" stroke="{PURPLE}" '
              f'stroke-width="2"/>',
-             f'<text x="{x + 42}" y="{y + 24}" fill="{TEXT}" font-size="13.5">{TEASER} goal:</text>',
-             f'<defs><linearGradient id="shimmer" x1="0" x2="1">'
-             f'<stop offset="0" stop-color="{BORDER}"/><stop offset="0.5" stop-color="{PURPLE}" stop-opacity="0.7"/>'
-             f'<stop offset="1" stop-color="{BORDER}"/></linearGradient></defs>']
+             f'<text x="{x + 42}" y="{y + 24}" fill="{TEXT}" font-size="13.5">{TEASER} goal:</text>']
         for bx, bw in ((x + 128, 92), (x + 228, 140), (x + 376, 64)):
-            g.append(f'<rect x="{bx}" y="{y + 13}" width="{bw}" height="12" rx="3" fill="url(#shimmer)"/>')
+            g.append(f'<rect x="{bx}" y="{y + 13}" width="{bw}" height="12" rx="3" fill="{PURPLE}" fill-opacity="0.35"/>')
         tag = f"to be revealed · {TEASER}"
         tw = len(tag) * 6.1 + 18
         g.append(f'<rect x="{x + w - 12 - tw:.0f}" y="{y + 10}" width="{tw:.0f}" height="18" rx="9" '

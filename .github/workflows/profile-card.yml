@@ -38,6 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CARD_USER: ${{ github.repository_owner }}
           CARD_TZ: Asia/Manila
+          CARD_GITLAB_SINCE: 2025-12-20 # GitLab "Member since", for card-gitlab.svg
           TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }} # optional, adds the 30-day view count
 
       # Force-push to its own branch so main doesn't get an hourly commit
@@ -49,6 +50,6 @@ jobs:
           git init -q -b profile-card
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add card.svg views.json
+          git add card.svg card-gitlab.svg views.json
           git commit -q -m "Update profile card"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" profile-card

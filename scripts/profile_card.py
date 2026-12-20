@@ -195,7 +195,7 @@ def bot(cx, mood, eyes):
     return f'{stand}<g>{head}{motion}</g>{extra}'
 
 
-def build(created, days, total, repos, views, now):
+def build(created, days, total, repos, views, now, host="github"):
     today = now.date()
     shift = [s for s in SHIFTS if now.hour >= s[0]]
     _, greeting, mood, status, eyes = shift[-1] if shift else SHIFTS[-1]
@@ -287,7 +287,7 @@ def build(created, days, total, repos, views, now):
     b.append(t(RX, 272, "status:   ", BLUE) + t(RX + 10 * CW, 272, status, BLUE))
     b.append(t(RX, 292, "studying: ", DIM) + t(RX + 10 * CW, 292, STUDYING, DIM))
     b.append(hr(308, RX - 4, W - 30))
-    b.append(t(RX, 332, "uptime:   ", DIM) + t(RX + 10 * CW, 332, f"{uptime(created, today)} on github", DIM))
+    b.append(t(RX, 332, "uptime:   ", DIM) + t(RX + 10 * CW, 332, f"{uptime(created, today)} on {host}", DIM))
     if views is not None:
         b.append(t(RX, 352, "visitors: ", DIM) + t(RX + 10 * CW, 352, f"{views} · last 30d", GREEN))
 
@@ -310,5 +310,13 @@ if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
     out.mkdir(parents=True, exist_ok=True)
     views = views_30d(out / "views.json")
-    (out / "card.svg").write_text(build(*fetch(), views, datetime.now(TZ)), encoding="utf-8")
+    created, days, total, repos = fetch()
+    now = datetime.now(TZ)
+    (out / "card.svg").write_text(build(created, days, total, repos, views, now), encoding="utf-8")
     print(f"wrote {out / 'card.svg'}")
+    # GitLab profile copy: GitLab join date, no visitor count (that comes from GitHub traffic)
+    since = os.environ.get("CARD_GITLAB_SINCE")
+    if since:
+        (out / "card-gitlab.svg").write_text(
+            build(since, days, total, repos, None, now, host="gitlab"), encoding="utf-8")
+        print(f"wrote {out / 'card-gitlab.svg'}")

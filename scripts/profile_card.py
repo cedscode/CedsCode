@@ -13,12 +13,14 @@ import json
 import os
 import subprocess
 import sys
+import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
 
 USER = os.environ.get("CARD_USER", "CedsCode")
+GITLAB_USER = os.environ.get("CARD_GITLAB_USER", "Cedscode")
 TZ = ZoneInfo(os.environ.get("CARD_TZ", "Asia/Manila"))
 STUDYING = "Terraform Associate"
 VERSION = "v1.0"
@@ -86,6 +88,26 @@ def fetch():
     repos = gh(f"users/{USER}/repos?per_page=100&sort=pushed")
     repos = [r for r in repos if not r["fork"] and not r["archived"] and r["name"].lower() != USER.lower()]
     return u["createdAt"], days, cal["totalContributions"], repos
+
+
+def gitlab(path):
+    with urllib.request.urlopen(f"https://gitlab.com/{path}", timeout=30) as r:
+        return json.load(r)
+
+
+def fetch_gitlab(since):
+    """Same shape as fetch(), from public GitLab data: projects, contribution calendar."""
+    days = gitlab(f"users/{GITLAB_USER}/calendar.json")
+    projects = gitlab(f"api/v4/users/{GITLAB_USER}/projects?per_page=100&order_by=last_activity_at")
+    repos = []
+    for p in projects:
+        if p.get("archived") or p.get("forked_from_project") or p["path"].lower() == GITLAB_USER.lower():
+            continue
+        langs = gitlab(f"api/v4/projects/{p['id']}/languages")
+        repos.append({"name": p["path"], "description": p.get("description") or "",
+                      "language": max(langs, key=langs.get) if langs else None,
+                      "topics": p.get("topics") or []})
+    return since, days, sum(days.values()), repos
 
 
 def streak(days, today):
@@ -207,7 +229,8 @@ def build(created, days, total, repos, views, now, host="github"):
     quip = QUIPS[today.toordinal() % len(QUIPS)]
 
     working = repos[0] if repos else None
-    pool = [r for r in repos if r["description"] and r is not working] or repos
+    others = [r for r in repos if r is not working]
+    pool = [r for r in others if r["description"]] or others
     reco = pool[today.toordinal() % len(pool)] if pool else None
 
     b, defs = [], []
@@ -245,6 +268,9 @@ def build(created, days, total, repos, views, now, host="github"):
     b.append(hr(238, L - 4, SPLIT - 26))
 
     # left 4: daily repo reco, description typed
+    if not reco:
+        b.append(f'<g opacity="0">{appear(1200)}{t(L, 262, "$ daily repo reco:", DIM)}'
+                 f'{t(LI, 282, "no other public projects yet.", FAINT)}</g>')
     if reco:
         tags = ([reco["language"]] if reco.get("language") else []) + reco.get("topics", [])
         tags = [x.upper()[:10] for x in tags][:3]
@@ -314,9 +340,9 @@ if __name__ == "__main__":
     now = datetime.now(TZ)
     (out / "card.svg").write_text(build(created, days, total, repos, views, now), encoding="utf-8")
     print(f"wrote {out / 'card.svg'}")
-    # GitLab profile copy: GitLab join date, no visitor count (that comes from GitHub traffic)
+    # GitLab profile copy: GitLab projects, calendar and join date; no visitor count (GitHub traffic only)
     since = os.environ.get("CARD_GITLAB_SINCE")
     if since:
         (out / "card-gitlab.svg").write_text(
-            build(since, days, total, repos, None, now, host="gitlab"), encoding="utf-8")
+            build(*fetch_gitlab(since), None, now, host="gitlab"), encoding="utf-8")
         print(f"wrote {out / 'card-gitlab.svg'}")

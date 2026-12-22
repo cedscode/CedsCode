@@ -23,6 +23,13 @@ USER = os.environ.get("CARD_USER", "CedsCode")
 GITLAB_USER = os.environ.get("CARD_GITLAB_USER", "Cedscode")
 TZ = ZoneInfo(os.environ.get("CARD_TZ", "Asia/Manila"))
 STUDYING = "Terraform Associate"
+SKILLS = ["bash", "terraform", "aws", "claude"]
+CAREER_LOG = [  # newest first, max 4 shown, keep each under 50 characters
+    "2026-11  claude-scribe --started",
+    "2026-11  ecs-fargate-by-hand --shipped",
+    "2026-10  terraform-cicd-ops --shipped",
+    "2026-09  aws-cloudops-associate --passed",
+]
 VERSION = "v1.0"
 # temporary away status: set to None to go back to the hourly shifts
 STATUS_OVERRIDE = "back in 5-7 biz days"  # max ~21 chars
@@ -234,9 +241,6 @@ def build(created, days, total, repos, views, now, host="github"):
     quip = QUIP_OVERRIDE or quip
 
     working = repos[0] if repos else None
-    others = [r for r in repos if r is not working]
-    pool = [r for r in others if r["description"]] or others
-    reco = pool[today.toordinal() % len(pool)] if pool else None
 
     b, defs = [], []
     L, LI = 30, 46  # left text x, indented x
@@ -257,13 +261,12 @@ def build(created, days, total, repos, views, now, host="github"):
     b.append(f'<g opacity="0">{appear(150)}{t(L, 82, greeting, DIM)}{t(L, 102, streak_line, BLUE)}</g>')
     b.append(hr(118, L - 4, SPLIT - 26))
 
-    # left 2: terraform apply, dots then done
-    b.append(f'<g opacity="0">{appear(450)}{t(L, 142, "$ terraform apply", DIM)}</g>')
-    dots = "".join(f'<tspan opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" '
-                   f'begin="{sec(700 + i * 250)}" dur="1.6s" fill="freeze"/>.</tspan>' for i in range(3))
-    b.append(f'<g opacity="0">{appear(600)}<set attributeName="opacity" to="0" begin="2.6s" fill="freeze"/>'
-             f'<text x="{LI}" y="162" fill="{TEXT}" font-weight="700">applying{dots}</text></g>')
-    b.append(f'<g opacity="0">{appear(2600, 250)}{t(LI, 162, "✓ Apply complete! 0 to destroy.", GREEN, True)}</g>')
+    # left 2: working knowledge
+    spans = "".join((f'<tspan fill="{FAINT}"> · </tspan>' if i else "")
+                    + f'<tspan fill="{(BLUE, GREEN, PURPLE, PINK)[i % 4]}">{escape(x)}</tspan>'
+                    for i, x in enumerate(SKILLS))
+    b.append(f'<g opacity="0">{appear(450)}{t(L, 142, "$ working knowledge:", DIM)}'
+             f'<text x="{LI}" y="162" font-weight="700" xml:space="preserve">{spans}</text></g>')
     b.append(hr(178, L - 4, SPLIT - 26))
 
     # left 3: currently working on
@@ -272,22 +275,11 @@ def build(created, days, total, repos, views, now, host="github"):
                  f'{t(LI, 222, "→ " + working["name"], TEXT, True)}</g>')
     b.append(hr(238, L - 4, SPLIT - 26))
 
-    # left 4: daily repo reco, description typed
-    if not reco:
-        b.append(f'<g opacity="0">{appear(1200)}{t(L, 262, "$ daily repo reco:", DIM)}'
-                 f'{t(LI, 282, "no other public projects yet.", FAINT)}</g>')
-    if reco:
-        tags = ([reco["language"]] if reco.get("language") else []) + reco.get("topics", [])
-        tags = [x.upper()[:10] for x in tags][:3]
-        g = [t(L, 262, "$ daily repo reco:", DIM), t(LI, 282, "→ " + reco["name"], TEXT, True)]
-        if tags:  # plain text tags, no pill
-            spans = "".join((f'<tspan fill="{FAINT}"> · </tspan>' if i else "")
-                            + f'<tspan fill="{(BLUE, GREEN, PURPLE)[i % 3]}">{escape(tag.lower())}</tspan>'
-                            for i, tag in enumerate(tags))
-            g.append(f'<text x="{SPLIT - 26}" y="262" text-anchor="end" xml:space="preserve">{spans}</text>')
-        b.append(f'<g opacity="0">{appear(1200)}{"".join(g)}</g>')
-        start, y = 1700, 304
-        lines = wrap(reco["description"] or "", 50, 3)
+    # left 4: career log, entries typed
+    b.append(f'<g opacity="0">{appear(1200)}{t(L, 262, "$ git log --career", DIM)}</g>')
+    if CAREER_LOG:
+        start, y = 1700, 284
+        lines = [f"→ {e}"[:50] for e in CAREER_LOG[:4]]
         for i, line in enumerate(lines):
             dur = len(line) * 30
             vals = ";".join(f"{k * CW:.1f}" for k in range(len(line) + 1))

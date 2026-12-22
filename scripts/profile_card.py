@@ -24,6 +24,9 @@ GITLAB_USER = os.environ.get("CARD_GITLAB_USER", "Cedscode")
 TZ = ZoneInfo(os.environ.get("CARD_TZ", "Asia/Manila"))
 STUDYING = "Terraform Associate"
 VERSION = "v1.0"
+# temporary away status: set to None to go back to the hourly shifts
+STATUS_OVERRIDE = "back in 5-7 biz days"  # max ~21 chars
+QUIP_OVERRIDE = "CVEs came down my chimney."  # max 30 chars
 
 # (start hour, greeting, mood, status, eyes)
 SHIFTS = [
@@ -227,6 +230,8 @@ def build(created, days, total, repos, views, now, host="github"):
     n = streak(days, today)
     streak_line = f"streak: {n} days shipping" if n >= 2 else f"contributions this year: {total}"
     quip = QUIPS[today.toordinal() % len(QUIPS)]
+    status = STATUS_OVERRIDE or status
+    quip = QUIP_OVERRIDE or quip
 
     working = repos[0] if repos else None
     others = [r for r in repos if r is not working]

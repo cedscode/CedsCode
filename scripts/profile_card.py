@@ -24,10 +24,13 @@ GITLAB_USER = os.environ.get("CARD_GITLAB_USER", "Cedscode")
 TZ = ZoneInfo(os.environ.get("CARD_TZ", "Asia/Manila"))
 STUDYING = "Terraform Associate"
 SKILLS = ["bash", "terraform", "aws", "claude"]
-CAREER_LOG = [  # newest first, max 4 shown, keep each under 50 characters
+# career log: newest 4 shown, keep each under 50 characters
+PROJECT_LOG = [  # GitHub card only; the GitLab card lists its own GitLab projects
     "2026-11  claude-scribe --started",
     "2026-11  ecs-fargate-by-hand --shipped",
     "2026-10  terraform-cicd-ops --shipped",
+]
+CERT_LOG = [  # certs and badges, shown on both cards
     "2026-09  aws-cloudops-associate --passed",
 ]
 VERSION = "v1.0"
@@ -116,7 +119,7 @@ def fetch_gitlab(since):
         langs = gitlab(f"api/v4/projects/{p['id']}/languages")
         repos.append({"name": p["path"], "description": p.get("description") or "",
                       "language": max(langs, key=langs.get) if langs else None,
-                      "topics": p.get("topics") or []})
+                      "topics": p.get("topics") or [], "created": p["created_at"][:7]})
     return since, days, sum(days.values()), repos
 
 
@@ -277,9 +280,12 @@ def build(created, days, total, repos, views, now, host="github"):
 
     # left 4: career log, entries typed
     b.append(f'<g opacity="0">{appear(1200)}{t(L, 262, "$ git log --career", DIM)}</g>')
-    if CAREER_LOG:
+    projects = ([f"{r['created']}  {r['name']} --started" for r in repos if r.get("created")]
+                if host == "gitlab" else PROJECT_LOG)
+    career = sorted(projects + CERT_LOG, key=lambda e: e[:7], reverse=True)
+    if career:
         start, y = 1700, 284
-        lines = [f"→ {e}"[:50] for e in CAREER_LOG[:4]]
+        lines = [f"→ {e}"[:50] for e in career[:4]]
         for i, line in enumerate(lines):
             dur = len(line) * 30
             vals = ";".join(f"{k * CW:.1f}" for k in range(len(line) + 1))

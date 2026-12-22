@@ -268,7 +268,7 @@ def build(created, days, total, repos, views, now, host="github"):
     spans = "".join((f'<tspan fill="{FAINT}"> · </tspan>' if i else "")
                     + f'<tspan fill="{(BLUE, GREEN, PURPLE, PINK)[i % 4]}">{escape(x)}</tspan>'
                     for i, x in enumerate(SKILLS))
-    b.append(f'<g opacity="0">{appear(450)}{t(L, 142, "$ working knowledge:", DIM)}'
+    b.append(f'<g opacity="0">{appear(450)}{t(L, 142, "$ working knowledge of:", DIM)}'
              f'<text x="{LI}" y="162" font-weight="700" xml:space="preserve">{spans}</text></g>')
     b.append(hr(178, L - 4, SPLIT - 26))
 

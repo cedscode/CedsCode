@@ -3,6 +3,12 @@
 </p>
 
 <p align="center">
+  <b>Repo lists:</b>
+  <a href="https://github.com/stars/cedscode/lists/learning-aws-in-public">Learning AWS in Public</a> ·
+  <a href="https://github.com/stars/cedscode/lists/building-with-claude-in-public">Building with Claude in Public</a>
+</p>
+
+<p align="center">
   <img src="Assets/app/goals.svg" width="100%" alt="Goals, 1 of 4 done. Done: Get AWS CloudOps certified. Pending: Master Terraform, Master Bash, Master Kubernetes. 2027 goal: to be revealed." />
 </p>
 

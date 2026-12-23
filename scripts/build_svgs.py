@@ -55,10 +55,10 @@ def fade_in(ms, dy=0, dur=120):
     return f'<animate attributeName="opacity" from="0" to="1" begin="{s(ms)}" dur="{s(dur)}" fill="freeze"/>'
 
 
-def svg(w, h, body, title=None, seed=1):
+def svg(w, h, body, title=None, seed=1, drift=True):
     chrome = ""
-    head = snow.HEAD if snow.active() else 0
-    flakes = snow.fall(w, h, 10, seed) if head else ""
+    head = snow.HEAD if snow.active() and drift else 0  # room for the drift on top
+    flakes = snow.fall(w, h, 10, seed, drift) if snow.active() else ""
     if title:
         dots = "".join(f'<circle cx="{22 + i * 20}" cy="18" r="6" fill="{c}"/>'
                        for i, c in enumerate(("#ff5f56", "#ffbd2e", "#27c93f")))
@@ -153,7 +153,7 @@ def badge_panel(heading, sub, items, size=104, seed=30):
              f'<text x="{cx:.1f}" y="{top + size + 46}" fill="{TEXT}" font-size="14.5" font-weight="700" '
              f'text-anchor="middle">{escape(title)}</text>']
         b.append(f'<g opacity="0">{fade_in(t)}{"".join(g)}</g>')
-    return svg(W, h, "\n".join(b), seed=seed)
+    return svg(W, h, "\n".join(b), seed=seed, drift=False)  # no snow pile on certs and badges
 
 
 if __name__ == "__main__":

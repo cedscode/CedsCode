@@ -2,14 +2,18 @@
 """Build the animated "app" panels used in README.md.
 
 Every SVG replays its animation each time the profile page loads.
-Edit the CONTENT section, then run:  python3 scripts/build_svgs.py
+Edit the CONTENT section and push: the hourly workflow in
+.github/workflows/profile-card.yml redraws and publishes them. Locally:
+    python3 scripts/build_svgs.py dist
 """
 import base64
+import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import snow
+
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "Assets" / "app"
 
 # ───────────────────────────── CONTENT ─────────────────────────────
 # Goals start with an action verb. state: "done", "doing" or "pending"
@@ -51,17 +55,20 @@ def fade_in(ms, dy=0, dur=120):
     return f'<animate attributeName="opacity" from="0" to="1" begin="{s(ms)}" dur="{s(dur)}" fill="freeze"/>'
 
 
-def svg(w, h, body, title=None):
+def svg(w, h, body, title=None, seed=1, under=""):
+    """under: shapes drawn below the snow, so flakes fall in front of them."""
     chrome = ""
+    head = snow.HEAD if snow.active() else 0
+    flakes = snow.fall(w, h, 10, seed) if head else ""
     if title:
         dots = "".join(f'<circle cx="{22 + i * 20}" cy="18" r="6" fill="{c}"/>'
                        for i, c in enumerate(("#ff5f56", "#ffbd2e", "#27c93f")))
         chrome = (f'<path d="M0.5 36 V10.5 a10 10 0 0 1 10 -10 H{w - 10.5} a10 10 0 0 1 10 10 V36 Z" fill="{BAR}"/>'
                   f'<line x1="0.5" y1="36" x2="{w - 0.5}" y2="36" stroke="{BORDER}"/>{dots}'
                   f'<text x="{w / 2}" y="23" fill="{FAINT}" font-size="13" text-anchor="middle">{escape(title)}</text>')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h + head}" viewBox="0 {-head} {w} {h + head}" '
             f'font-family="{SANS}">\n'
-            f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{BG}" stroke="{BORDER}"/>\n'
+            f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{BG}" stroke="{BORDER}"/>\n{under}{flakes}\n'
             f'{chrome}\n{body}\n</svg>\n')
 
 
@@ -121,39 +128,43 @@ def goals():
         b.append(f'<g opacity="0">{fade_in(t)}{"".join(g)}</g>')
         t += 80
     b.append('</g>')
-    return svg(W, h, "\n".join(b))
+    return svg(W, h, "\n".join(b), seed=20)
 
 
 # ── panel: achievements (badge images embedded) ─
-def badge_panel(heading, sub, items, size=104):
+def badge_panel(heading, sub, items, size=104, seed=30):
     n = len(items)
     col = (W - 48) / n
     top = 62
     h = top + size + 78
     b = [f'<text x="24" y="38" fill="{TEXT}" font-size="17" font-weight="700">{escape(heading)}</text>',
          f'<text x="{W - 24}" y="38" fill="{DIM}" font-size="13" text-anchor="end">{escape(sub)}</text>']
+    boxes = ""
     for i, (img, kicker, title) in enumerate(items):
         data = base64.b64encode((ROOT / "Assets" / img).read_bytes()).decode()
         x = 24 + i * col
         cx = x + col / 2
         ix = cx - size / 2
         t = 150 + i * 80
-        g = [f'<rect x="{x + 4:.1f}" y="54" width="{col - 8:.1f}" height="{h - 70}" rx="10" fill="{PANEL}" '
-             f'stroke="{BORDER}"/>',
-             f'<image href="data:image/png;base64,{data}" x="{ix:.1f}" y="{top}" width="{size}" height="{size}"/>',
+        boxes += (f'<rect x="{x + 4:.1f}" y="54" width="{col - 8:.1f}" height="{h - 70}" rx="10" fill="{PANEL}" '
+                  f'stroke="{BORDER}"/>')
+        g = [f'<image href="data:image/png;base64,{data}" x="{ix:.1f}" y="{top}" width="{size}" height="{size}"/>',
              f'<text x="{cx:.1f}" y="{top + size + 26}" fill="{FAINT}" font-size="11" font-weight="700" '
              f'letter-spacing="1.2" text-anchor="middle">{escape(kicker.upper())}</text>',
              f'<text x="{cx:.1f}" y="{top + size + 46}" fill="{TEXT}" font-size="14.5" font-weight="700" '
              f'text-anchor="middle">{escape(title)}</text>']
+        if snow.active():
+            g.append(snow.pile(x + 9, x + col - 9, 54.5, 7, seed + 5 + i))
         b.append(f'<g opacity="0">{fade_in(t)}{"".join(g)}</g>')
-    return svg(W, h, "\n".join(b))
+    return svg(W, h, "\n".join(b), seed=seed, under=boxes)
 
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
+    out.mkdir(parents=True, exist_ok=True)
     files = {"goals.svg": goals(),
              "achievements.svg": badge_panel("Achievements", f"{len(ACHIEVEMENTS)} certifications", ACHIEVEMENTS),
-             "badges.svg": badge_panel("Recent badges", f"{len(BADGES)} recent", BADGES, size=92)}
+             "badges.svg": badge_panel("Recent badges", f"{len(BADGES)} recent", BADGES, size=92, seed=40)}
     for f, content in files.items():
-        (OUT / f).write_text(content, encoding="utf-8")
-        print(f"wrote Assets/app/{f}")
+        (out / f).write_text(content, encoding="utf-8")
+        print(f"wrote {out / f}")

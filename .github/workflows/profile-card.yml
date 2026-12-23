@@ -7,7 +7,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "scripts/profile_card.py"
+      - "scripts/**"
+      - "Assets/*.png"
       - ".github/workflows/profile-card.yml"
 
 permissions:
@@ -41,8 +42,13 @@ jobs:
           CARD_GITLAB_SINCE: 2025-12-20 # GitLab "Member since", for card-gitlab.svg
           TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }} # optional, adds the 30-day view count
 
+      - name: Draw the goals, achievements and badges panels
+        run: python3 scripts/build_svgs.py dist
+        env:
+          CARD_TZ: Asia/Manila
+
       # Force-push to its own branch so main doesn't get an hourly commit
-      - name: Push card.svg and views.json to the profile-card branch
+      - name: Push the SVGs and views.json to the profile-card branch
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,6 +56,6 @@ jobs:
           git init -q -b profile-card
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add card.svg card-gitlab.svg views.json
+          git add card.svg card-gitlab.svg goals.svg achievements.svg badges.svg views.json
           git commit -q -m "Update profile card"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" profile-card

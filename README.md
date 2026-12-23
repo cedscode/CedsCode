@@ -9,13 +9,13 @@
 </p>
 
 <p align="center">
-  <img src="Assets/app/goals.svg" width="100%" alt="Goals, 1 of 4 done. Done: Get AWS CloudOps certified. Pending: Master Terraform, Master Bash, Master Kubernetes. 2027 goal: to be revealed." />
+  <img src="https://raw.githubusercontent.com/CedsCode/CedsCode/profile-card/goals.svg" width="100%" alt="Goals, 1 of 4 done. Done: Get AWS CloudOps certified. Pending: Master Terraform, Master Bash, Master Kubernetes. 2027 goal: to be revealed." />
 </p>
 
 <p align="center">
-  <img src="Assets/app/achievements.svg" width="100%" alt="Achievements: AWS Certified CloudOps Engineer – Associate, AWS Certified Cloud Practitioner." />
+  <img src="https://raw.githubusercontent.com/CedsCode/CedsCode/profile-card/achievements.svg" width="100%" alt="Achievements: AWS Certified CloudOps Engineer – Associate, AWS Certified Cloud Practitioner." />
 </p>
 
 <p align="center">
-  <img src="Assets/app/badges.svg" width="100%" alt="Recent badges: AWS re/Start Graduate, AWS Skill Builder Cloud Quest: Cloud Practitioner." />
+  <img src="https://raw.githubusercontent.com/CedsCode/CedsCode/profile-card/badges.svg" width="100%" alt="Recent badges: AWS re/Start Graduate, AWS Skill Builder Cloud Quest: Cloud Practitioner." />
 </p>

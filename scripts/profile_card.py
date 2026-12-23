@@ -11,6 +11,7 @@ carries over on the profile-card branch.
 """
 import json
 import os
+import random
 import subprocess
 import sys
 import urllib.request
@@ -37,6 +38,7 @@ VERSION = "v1.0"
 # temporary away status: set to None to go back to the hourly shifts
 STATUS_OVERRIDE = "back in 5-7 biz days"  # max ~21 chars
 QUIP_OVERRIDE = "CVEs came down my chimney."  # max 30 chars
+SNOW_MONTHS = (12, 1)  # snow falls on the card in these months; () turns it off
 
 # (start hour, greeting, mood, status, eyes)
 SHIFTS = [
@@ -170,6 +172,25 @@ def appear(ms, dur=400):
     return f'<animate attributeName="opacity" from="0" to="1" begin="{sec(ms)}" dur="{sec(dur)}" fill="freeze"/>'
 
 
+def snow():
+    """Falling snow in three depths, drawn behind the text. Hidden for reduced-motion users."""
+    rng = random.Random(7)  # fixed seed: same flakes on every hourly run
+    flakes = []
+    # (count, radius, opacity, seconds to fall, sway in px): far, middle, near
+    for count, radius, opacity, fall, sway in ((26, 1.0, 0.35, 17, 6), (16, 1.6, 0.5, 12, 11), (9, 2.4, 0.65, 9, 16)):
+        for _ in range(count):
+            x, dur = rng.uniform(0, W), fall * rng.uniform(0.85, 1.2)
+            side = rng.choice((-1, 1)) * sway
+            path = ";".join(f"{x + dx * side:.1f} {-8 + (H + 16) * i / 4:.1f}" for i, dx in enumerate((0, 1, 0, -1, 0)))
+            # negative begin: the card is already snowing when it loads
+            flakes.append(f'<circle r="{radius}" fill="#fff" fill-opacity="{opacity}">'
+                          f'<animateTransform attributeName="transform" type="translate" values="{path}" '
+                          f'dur="{dur:.2f}s" begin="-{rng.uniform(0, dur):.2f}s" repeatCount="indefinite"/></circle>')
+    return ('<style>@media (prefers-reduced-motion: reduce){.snow{display:none}}</style>'
+            f'<clipPath id="snow"><rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="13.5"/></clipPath>'
+            f'<g class="snow" clip-path="url(#snow)">{"".join(flakes)}</g>')
+
+
 def bot(cx, mood, eyes):
     """Server-bot whose face and motion follow the mood."""
     cy = 150  # eye line
@@ -251,6 +272,8 @@ def build(created, days, total, repos, views, now, host="github"):
 
     # frame + title bar
     b.append(f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="14" fill="{PANEL}" stroke="{BORDER}"/>')
+    if today.month in SNOW_MONTHS:
+        b.append(snow())
     b.append(hr(52, 0.5, W - 0.5))
     b += [f'<circle cx="{28 + i * 22}" cy="26" r="6.5" fill="{c}"/>'
           for i, c in enumerate(("#ff5f56", "#ffbd2e", "#27c93f"))]

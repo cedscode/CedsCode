@@ -55,8 +55,7 @@ def fade_in(ms, dy=0, dur=120):
     return f'<animate attributeName="opacity" from="0" to="1" begin="{s(ms)}" dur="{s(dur)}" fill="freeze"/>'
 
 
-def svg(w, h, body, title=None, seed=1, under=""):
-    """under: shapes drawn below the snow, so flakes fall in front of them."""
+def svg(w, h, body, title=None, seed=1):
     chrome = ""
     head = snow.HEAD if snow.active() else 0
     flakes = snow.fall(w, h, 10, seed) if head else ""
@@ -68,7 +67,7 @@ def svg(w, h, body, title=None, seed=1, under=""):
                   f'<text x="{w / 2}" y="23" fill="{FAINT}" font-size="13" text-anchor="middle">{escape(title)}</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h + head}" viewBox="0 {-head} {w} {h + head}" '
             f'font-family="{SANS}">\n'
-            f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{BG}" stroke="{BORDER}"/>\n{under}{flakes}\n'
+            f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{BG}" stroke="{BORDER}"/>\n{flakes}\n'
             f'{chrome}\n{body}\n</svg>\n')
 
 
@@ -139,24 +138,22 @@ def badge_panel(heading, sub, items, size=104, seed=30):
     h = top + size + 78
     b = [f'<text x="24" y="38" fill="{TEXT}" font-size="17" font-weight="700">{escape(heading)}</text>',
          f'<text x="{W - 24}" y="38" fill="{DIM}" font-size="13" text-anchor="end">{escape(sub)}</text>']
-    boxes = ""
     for i, (img, kicker, title) in enumerate(items):
         data = base64.b64encode((ROOT / "Assets" / img).read_bytes()).decode()
         x = 24 + i * col
         cx = x + col / 2
         ix = cx - size / 2
         t = 150 + i * 80
-        boxes += (f'<rect x="{x + 4:.1f}" y="54" width="{col - 8:.1f}" height="{h - 70}" rx="10" fill="{PANEL}" '
-                  f'stroke="{BORDER}"/>')
-        g = [f'<image href="data:image/png;base64,{data}" x="{ix:.1f}" y="{top}" width="{size}" height="{size}"/>',
+        # solid box: hides the snow behind it, so badges stay clear
+        g = [f'<rect x="{x + 4:.1f}" y="54" width="{col - 8:.1f}" height="{h - 70}" rx="10" fill="{PANEL}" '
+             f'stroke="{BORDER}"/>',
+             f'<image href="data:image/png;base64,{data}" x="{ix:.1f}" y="{top}" width="{size}" height="{size}"/>',
              f'<text x="{cx:.1f}" y="{top + size + 26}" fill="{FAINT}" font-size="11" font-weight="700" '
              f'letter-spacing="1.2" text-anchor="middle">{escape(kicker.upper())}</text>',
              f'<text x="{cx:.1f}" y="{top + size + 46}" fill="{TEXT}" font-size="14.5" font-weight="700" '
              f'text-anchor="middle">{escape(title)}</text>']
-        if snow.active():
-            g.append(snow.pile(x + 9, x + col - 9, 54.5, 7, seed + 5 + i))
         b.append(f'<g opacity="0">{fade_in(t)}{"".join(g)}</g>')
-    return svg(W, h, "\n".join(b), seed=seed, under=boxes)
+    return svg(W, h, "\n".join(b), seed=seed)
 
 
 if __name__ == "__main__":

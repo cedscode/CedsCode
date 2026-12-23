@@ -172,7 +172,15 @@ def appear(ms, dur=400):
     return f'<animate attributeName="opacity" from="0" to="1" begin="{sec(ms)}" dur="{sec(dur)}" fill="freeze"/>'
 
 
-def bot(cx, mood, eyes):
+def santa_hat(x, y):
+    """Tilted hat, brim centred on x, y, tip flopping to the left."""
+    return (f'<g transform="translate({x} {y}) rotate(-20)">'
+            f'<path d="M15 -3C13 -17 4 -26 -7 -25C-17 -24 -23 -18 -25 -9C-20 -14 -15 -13 -15 -3Z" fill="#da3633"/>'
+            f'<rect x="-18" y="-6" width="36" height="9" rx="4.5" fill="{snow.WHITE}"/>'
+            f'<circle cx="-25" cy="-7" r="4.5" fill="{snow.WHITE}"/></g>')
+
+
+def bot(cx, mood, eyes, hat=False):
     """Server-bot whose face and motion follow the mood."""
     cy = 150  # eye line
     loop = 'repeatCount="indefinite"'
@@ -225,7 +233,7 @@ def bot(cx, mood, eyes):
             f'<circle cx="{cx}" cy="109" r="4" fill="{GREEN}">'
             f'<animate attributeName="opacity" values="1;0.3;1" dur="{light_dur}" {loop}/></circle>'
             f'<rect x="{cx - 40}" y="122" width="80" height="54" rx="10" fill="{BG}" stroke="{TEXT}" stroke-width="2"/>'
-            + face)
+            + face + (santa_hat(cx - 27, 122) if hat else ""))
     stand = (f'<line x1="{cx - 14}" y1="176" x2="{cx - 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
              f'<line x1="{cx + 14}" y1="176" x2="{cx + 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
              f'<line x1="{cx - 28}" y1="188" x2="{cx + 28}" y2="188" stroke="{DIM}" stroke-width="2"/>')
@@ -314,7 +322,7 @@ def build(created, days, total, repos, views, now, host="github"):
     RX, RC = SPLIT + 30, (SPLIT + W) / 2
     b.append(t(RX, 82, f"{USER.lower()}.exe", DIM))
     b.append(hr(96, RX - 4, W - 30))
-    b.append(bot(RC, mood, eyes))
+    b.append(bot(RC, mood, eyes, hat=bool(head)))  # hat comes and goes with the snow
     b.append(t(RC, 210, f"mood: {mood}", DIM, anchor="middle"))
     b.append(f'<g opacity="0">{appear(800)}{t(RC, 230, quip, TEXT, True, anchor="middle")}</g>')
     b.append(hr(248, RX - 4, W - 30))

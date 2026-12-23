@@ -1,6 +1,6 @@
 """Seasonal snow shared by the profile card and the README panels.
 
-Flakes fall behind the text and snow piles up on card edges.
+Flakes fall behind the text and snow piles up on the top edge of a card.
 """
 import math
 import os
@@ -38,8 +38,8 @@ def pile(x1, x2, y, height, seed):
             f'values="1 0.12;1 0.5;1 1" keyTimes="0;0.2;1" dur="120s" fill="freeze"/></path></g>')
 
 
-def fall(w, h, rx, seed):
-    """Flakes in three depths, plus drifts on the top edge and along the floor of a w x h card."""
+def fall(w, h, rx, seed, drift=True):
+    """Flakes in three depths, plus an optional drift on the top edge of a w x h card."""
     rng = random.Random(seed)
     size = w * h / (820 * 410)  # same density and speed on every card
     top, span = -HEAD - 4, h + HEAD + 8
@@ -57,5 +57,5 @@ def fall(w, h, rx, seed):
     return ('<style>@media (prefers-reduced-motion: reduce){.snow{display:none}}</style>'
             f'<clipPath id="snow"><path d="M1 {-HEAD}H{w - 1}V{h - rx}a{rx - 1} {rx - 1} 0 0 1 {1 - rx} {rx - 1}'
             f'H{rx}a{rx - 1} {rx - 1} 0 0 1 {1 - rx} {1 - rx}Z"/></clipPath>'
-            f'<g clip-path="url(#snow)"><g class="snow">{"".join(flakes)}</g>{pile(-20, w + 20, h - 1, 14, seed + 1)}</g>'
-            + pile(rx * 0.5, w - rx * 0.5, 1, 25, seed + 2))
+            f'<g clip-path="url(#snow)"><g class="snow">{"".join(flakes)}</g></g>'
+            + (pile(rx * 0.5, w - rx * 0.5, 1, 25, seed + 2) if drift else ""))

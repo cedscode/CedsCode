@@ -1,21 +1,12 @@
-"""Seasonal snow shared by the profile card and the README panels.
+"""Snow backdrop for the winter themes in themes.py.
 
 Flakes fall behind the text and snow piles up on the top edge of a card.
 """
 import math
-import os
 import random
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
-MONTHS = (12, 1)  # snow falls in these months; () turns it off
 HEAD = 28  # extra room above a card for the snow sitting on its top edge
 WHITE, SHADE = "#f0f6fc", "#afb8c1"  # the shade keeps snow visible on light pages
-
-
-def active(now=None):
-    now = now or datetime.now(ZoneInfo(os.environ.get("CARD_TZ", "Asia/Manila")))
-    return now.month in MONTHS
 
 
 def pile(x1, x2, y, height, seed):

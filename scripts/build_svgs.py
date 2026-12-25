@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-import snow
+import themes
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -57,8 +57,9 @@ def fade_in(ms, dy=0, dur=120):
 
 def svg(w, h, body, title=None, seed=1):
     chrome = ""
-    head = snow.HEAD if snow.active() else 0  # room for the drift on top
-    flakes = snow.fall(w, h, 10, seed) if head else ""
+    theme = themes.active()
+    head = themes.HEAD if theme else 0  # room for what sits on the top edge
+    backdrop = theme.backdrop(w, h, 10, seed) if theme else ""
     if title:
         dots = "".join(f'<circle cx="{22 + i * 20}" cy="18" r="6" fill="{c}"/>'
                        for i, c in enumerate(("#ff5f56", "#ffbd2e", "#27c93f")))
@@ -67,7 +68,7 @@ def svg(w, h, body, title=None, seed=1):
                   f'<text x="{w / 2}" y="23" fill="{FAINT}" font-size="13" text-anchor="middle">{escape(title)}</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h + head}" viewBox="0 {-head} {w} {h + head}" '
             f'font-family="{SANS}">\n'
-            f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{BG}" stroke="{BORDER}"/>\n{flakes}\n'
+            f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{BG}" stroke="{BORDER}"/>\n{backdrop}\n'
             f'{chrome}\n{body}\n</svg>\n')
 
 
@@ -144,7 +145,7 @@ def badge_panel(heading, sub, items, size=104, seed=30):
         cx = x + col / 2
         ix = cx - size / 2
         t = 150 + i * 80
-        # solid box: hides the snow behind it, so badges stay clear
+        # solid box: hides the backdrop behind it, so badges stay clear
         g = [f'<rect x="{x + 4:.1f}" y="54" width="{col - 8:.1f}" height="{h - 70}" rx="10" fill="{PANEL}" '
              f'stroke="{BORDER}"/>',
              f'<image href="data:image/png;base64,{data}" x="{ix:.1f}" y="{top}" width="{size}" height="{size}"/>',

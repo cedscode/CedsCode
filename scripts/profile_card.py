@@ -3,7 +3,7 @@
 
 Runs hourly in .github/workflows/profile-card.yml. Locally:
     python3 scripts/profile_card.py dist        # needs the gh CLI, logged in
-Settings come from env: CARD_USER, CARD_TZ.
+Settings come from env: CARD_USER, CARD_TZ. Preview a season: CARD_THEME=halloween.
 Optional: TRAFFIC_TOKEN (fine-grained PAT, Administration: read-only on the
 profile repo) adds a 30-day view count. GitHub keeps only 14 days of traffic,
 so each run merges the daily counts into <out>/views.json, which the workflow
@@ -19,7 +19,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
 
-import snow
+import themes
 
 USER = os.environ.get("CARD_USER", "CedsCode")
 GITLAB_USER = os.environ.get("CARD_GITLAB_USER", "Cedscode")
@@ -38,7 +38,7 @@ CERT_LOG = [  # certs and badges, shown on both cards
 VERSION = "v1.0"
 # temporary away status: set to None to go back to the hourly shifts
 STATUS_OVERRIDE = "back in 5-7 biz days"  # max ~21 chars
-QUIP_OVERRIDE = "CVEs came down my chimney."  # max 30 chars
+QUIP_OVERRIDE = None  # max 30 chars; beats the seasonal quips in themes.py
 
 # (start hour, greeting, mood, status, eyes)
 SHIFTS = [
@@ -172,16 +172,8 @@ def appear(ms, dur=400):
     return f'<animate attributeName="opacity" from="0" to="1" begin="{sec(ms)}" dur="{sec(dur)}" fill="freeze"/>'
 
 
-def santa_hat(x, y):
-    """Tilted hat, brim centred on x, y, tip flopping to the left."""
-    return (f'<g transform="translate({x} {y}) rotate(-20)">'
-            f'<path d="M15 -3C13 -17 4 -26 -7 -25C-17 -24 -23 -18 -25 -9C-20 -14 -15 -13 -15 -3Z" fill="#da3633"/>'
-            f'<rect x="-18" y="-6" width="36" height="9" rx="4.5" fill="{snow.WHITE}"/>'
-            f'<circle cx="-25" cy="-7" r="4.5" fill="{snow.WHITE}"/></g>')
-
-
-def bot(cx, mood, eyes, hat=False):
-    """Server-bot whose face and motion follow the mood."""
+def bot(cx, mood, eyes, theme=None):
+    """Server-bot whose face and motion follow the mood, dressed for the season."""
     cy = 150  # eye line
     loop = 'repeatCount="indefinite"'
 
@@ -233,11 +225,12 @@ def bot(cx, mood, eyes, hat=False):
             f'<circle cx="{cx}" cy="109" r="4" fill="{GREEN}">'
             f'<animate attributeName="opacity" values="1;0.3;1" dur="{light_dur}" {loop}/></circle>'
             f'<rect x="{cx - 40}" y="122" width="80" height="54" rx="10" fill="{BG}" stroke="{TEXT}" stroke-width="2"/>'
-            + face + (santa_hat(cx - 27, 122) if hat else ""))
+            + ("" if theme and theme.hides_face else face) + (theme.costume(cx) if theme else ""))
     stand = (f'<line x1="{cx - 14}" y1="176" x2="{cx - 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
              f'<line x1="{cx + 14}" y1="176" x2="{cx + 18}" y2="188" stroke="{DIM}" stroke-width="2"/>'
              f'<line x1="{cx - 28}" y1="188" x2="{cx + 28}" y2="188" stroke="{DIM}" stroke-width="2"/>')
-    return f'{stand}<g>{head}{motion}</g>{extra}'
+    flip = f' transform="rotate(180 {cx} 147)"' if theme and theme.flips else ""
+    return f'<g{flip}>{stand}<g>{head}{motion}</g>{extra}</g>'
 
 
 def build(created, days, total, repos, views, now, host="github"):
@@ -251,7 +244,8 @@ def build(created, days, total, repos, views, now, host="github"):
     streak_line = f"streak: {n} days shipping" if n >= 2 else f"contributions this year: {total}"
     quip = QUIPS[today.toordinal() % len(QUIPS)]
     status = STATUS_OVERRIDE or status
-    quip = QUIP_OVERRIDE or quip
+    theme = themes.active(now)
+    quip = QUIP_OVERRIDE or (theme and theme.quip) or quip
 
     working = repos[0] if repos else None
 
@@ -261,9 +255,9 @@ def build(created, days, total, repos, views, now, host="github"):
 
     # frame + title bar
     b.append(f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="14" fill="{PANEL}" stroke="{BORDER}"/>')
-    head = snow.HEAD if snow.active(now) else 0
-    if head:
-        b.append(snow.fall(W, H, 14, seed=7))
+    head = themes.HEAD if theme else 0
+    if theme:
+        b.append(theme.backdrop(W, H, 14, seed=7))
     b.append(hr(52, 0.5, W - 0.5))
     b += [f'<circle cx="{28 + i * 22}" cy="26" r="6.5" fill="{c}"/>'
           for i, c in enumerate(("#ff5f56", "#ffbd2e", "#27c93f"))]
@@ -322,7 +316,7 @@ def build(created, days, total, repos, views, now, host="github"):
     RX, RC = SPLIT + 30, (SPLIT + W) / 2
     b.append(t(RX, 82, f"{USER.lower()}.exe", DIM))
     b.append(hr(96, RX - 4, W - 30))
-    b.append(bot(RC, mood, eyes, hat=bool(head)))  # hat comes and goes with the snow
+    b.append(bot(RC, mood, eyes, theme))
     b.append(t(RC, 210, f"mood: {mood}", DIM, anchor="middle"))
     b.append(f'<g opacity="0">{appear(800)}{t(RC, 230, quip, TEXT, True, anchor="middle")}</g>')
     b.append(hr(248, RX - 4, W - 30))
